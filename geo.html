@@ -1,0 +1,2431 @@
+<!DOCTYPE html>
+<html lang="id" class="">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GeoFirst — OSN Geografi First-Principles Lab</title>
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            paper: '#F6F7F9',
+            ink: '#0F172A',
+            brand: {
+              DEFAULT: '#0F766E',
+              light: '#14B8A6',
+              soft: '#F0FDFA'
+            },
+            accent: {
+              DEFAULT: '#4338CA',
+              light: '#6366F1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    /* Subtle Editorial Grid Accent */
+    .geo-grid-light {
+      background-image:
+        radial-gradient(circle at 90% 10%, rgba(15, 118, 110, 0.06), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(67, 56, 202, 0.05), transparent 40%),
+        linear-gradient(rgba(15, 23, 42, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(15, 23, 42, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+    .dark .geo-grid-light {
+      background-image:
+        radial-gradient(circle at 90% 10%, rgba(20, 184, 166, 0.09), transparent 40%),
+        radial-gradient(circle at 10% 90%, rgba(99, 102, 241, 0.08), transparent 40%),
+        linear-gradient(rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #334155; }
+    /* Smooth Fade */
+    .fade-in { animation: fadeIn 0.22s ease-out forwards; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .svg-box svg {
+      width: 100%;
+      height: auto;
+      max-height: 310px;
+      display: block;
+      margin: 0 auto;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row bg-[#F6F7F9] text-[#0F172A] dark:bg-[#0B1120] dark:text-slate-100 antialiased selection:bg-teal-500/20 selection:text-teal-800 dark:selection:text-teal-200">
+
+  <!-- MOBILE HEADER -->
+  <header class="lg:hidden sticky top-0 z-30 bg-white/95 dark:bg-[#111827]/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-600 flex items-center justify-center shadow-sm">
+        <i data-lucide="compass" class="w-4 h-4 text-white"></i>
+      </div>
+      <div>
+        <h1 class="font-extrabold text-sm tracking-tight leading-none text-slate-900 dark:text-white">GeoFirst <span class="text-teal-700 dark:text-teal-400">OSN</span></h1>
+        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-mono">First-Principles Lab</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300" aria-label="Ganti Tema">
+        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+      </button>
+      <button id="mobile-menu-btn" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" aria-label="Menu">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- MOBILE BACKDROP -->
+  <div id="sidebar-backdrop" class="fixed inset-0 bg-slate-900/50 z-40 hidden lg:hidden backdrop-blur-xs"></div>
+
+  <!-- SLIM LEFT SIDEBAR -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-white dark:bg-[#111827] border-r border-slate-200 dark:border-slate-800 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0">
+    <div>
+      <!-- Brand -->
+      <div class="p-5 border-b border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-600 to-indigo-600 flex items-center justify-center shadow-sm">
+            <i data-lucide="compass" class="w-5 h-5 text-white"></i>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-base tracking-tight text-slate-900 dark:text-white leading-tight">GeoFirst</h1>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-medium">OSN Geografi Lab</p>
+          </div>
+        </div>
+        <button id="close-sidebar-btn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="p-3 space-y-1 mt-1">
+        <button onclick="navigate('dashboard')" id="nav-dashboard" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Diagnostik & Progres</span>
+        </button>
+        <button onclick="navigate('grinding')" id="nav-grinding" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <span class="flex items-center gap-3">
+            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+            <span>Latihan Soal</span>
+          </span>
+          <span id="sidebar-review-badge" class="hidden text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">0</span>
+        </button>
+        <button onclick="navigate('simulator')" id="nav-simulator" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="timer" class="w-4 h-4"></i>
+          <span>Simulasi OSN</span>
+        </button>
+        <button onclick="navigate('relevancy')" id="nav-relevancy" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="map" class="w-4 h-4"></i>
+          <span>Peta Relevansi 22–26</span>
+        </button>
+        <button onclick="navigate('studio')" id="nav-studio" class="nav-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="plus-square" class="w-4 h-4"></i>
+          <span>Studio Add-On</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Sidebar Footer -->
+    <div class="p-4 border-t border-slate-100 dark:border-slate-800 space-y-3 bg-slate-50/70 dark:bg-[#0D1322]">
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-slate-500 dark:text-slate-400">Bank Soal Aktif</span>
+        <span id="sidebar-total-q" class="font-mono font-bold text-teal-700 dark:text-teal-400">30 Soal</span>
+      </div>
+      <button onclick="toggleTheme()" class="w-full py-2 px-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 flex items-center justify-center gap-2 transition">
+        <i data-lucide="moon" class="w-3.5 h-3.5 text-indigo-600 dark:hidden"></i>
+        <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400 hidden dark:block"></i>
+        <span class="dark:hidden">Mode Gelap / Fokus Malam</span>
+        <span class="hidden dark:inline">Mode Terang / Kertas</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto w-full">
+
+    <!-- ==================== VIEW 1: DIAGNOSTIK & PROGRES ==================== -->
+    <section id="view-dashboard" class="view-section space-y-6 fade-in">
+      <!-- Hero Banner -->
+      <div class="geo-grid-light bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/30 text-teal-700 dark:text-teal-300 text-xs font-semibold mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-teal-600 dark:bg-teal-400"></span>
+            Kurasi OSN-K, OSN-P & OSN-MMT (2022–2026)
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Diagnostik & Progres Personal</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Pahami konsep dari akar <em>First-Principles</em>, lacak kelemahan 12 silabus, dan latih kecepatan standar OSN.</p>
+        </div>
+        <div class="flex flex-wrap gap-2.5">
+          <button onclick="startReviewQueue()" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 dark:hover:bg-rose-500/25 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-sm font-semibold flex items-center gap-2 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span id="cta-review-text">Antrean Review (0)</span>
+          </button>
+          <button onclick="navigate('grinding')" class="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 text-sm font-bold flex items-center gap-2 shadow-sm transition">
+            <i data-lucide="play" class="w-4 h-4"></i> Mulai Latihan
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold mb-2">
+            <span>Soal Dikuasai</span>
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-600 dark:text-teal-400"></i>
+          </div>
+          <div id="kpi-mastered" class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">0 / 30</div>
+          <p id="kpi-attempts" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">0 total percobaan</p>
+        </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold mb-2">
+            <span>Akurasi Global</span>
+            <i data-lucide="target" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+          </div>
+          <div id="kpi-accuracy" class="text-2xl font-extrabold font-mono text-indigo-700 dark:text-indigo-400">0%</div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Target medalis &ge; 80%</p>
+        </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold mb-2">
+            <span>Kecepatan Rata-rata</span>
+            <i data-lucide="gauge" class="w-4 h-4 text-amber-600 dark:text-amber-400"></i>
+          </div>
+          <div id="kpi-speed" class="text-2xl font-extrabold font-mono text-slate-900 dark:text-white">0 dtk</div>
+          <p id="kpi-speed-note" class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Target OSN-K: &le; 72 dtk</p>
+        </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-semibold mb-2">
+            <span>Antrean Salah / Ragu</span>
+            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 dark:text-rose-400"></i>
+          </div>
+          <div id="kpi-review" class="text-2xl font-extrabold font-mono text-rose-600 dark:text-rose-400">0</div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Wajib dituntaskan sampai yakin</p>
+        </div>
+      </div>
+
+      <!-- Radar Chart + Diagnosa Kelemahan -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <div class="xl:col-span-6 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white text-base">Radar Penguasaan 12 Silabus OSN</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Persentase akurasi per bidang resmi OSN Geografi</p>
+            </div>
+            <span class="text-[11px] font-mono px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0–100%</span>
+          </div>
+          <div class="relative flex-1 min-h-[340px] flex items-center justify-center">
+            <canvas id="radarChart"></canvas>
+          </div>
+        </div>
+
+        <div class="xl:col-span-6 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col shadow-xs">
+          <div class="mb-4">
+            <h3 class="font-bold text-slate-900 dark:text-white text-base">Diagnosa Kelemahan Personal</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Otomatis mendeteksi prioritas perbaikan, topik lambat (&gt;90 dtk), dan blind spot</p>
+          </div>
+          <div id="weakness-list" class="space-y-2.5 overflow-y-auto max-h-[370px] pr-1"></div>
+        </div>
+      </div>
+
+      <!-- Progres per Tahun (2022-2026) & Tingkat (OSN-K/P/MMT) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-3">Progres Kurasi Tahun (2022–2026)</h3>
+          <div id="progress-by-year" class="space-y-2.5"></div>
+        </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs">
+          <h3 class="font-bold text-slate-900 dark:text-white text-sm mb-3">Progres per Tingkat Ujian</h3>
+          <div id="progress-by-level" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LATIHAN SOAL (GRINDING) ==================== -->
+    <section id="view-grinding" class="view-section hidden space-y-5 fade-in">
+      <!-- Smart Filter Bar -->
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h2 class="font-extrabold text-lg text-slate-900 dark:text-white">Latihan Soal First-Principles</h2>
+            <span id="grind-counter" class="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300">1 / 30</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
+            Shortcut: <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono">A–E</kbd> pilih • <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono">Enter</kbd> cek • <kbd class="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono">&larr;/&rarr;</kbd> pindah
+          </p>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <select id="f-level" onchange="applyGrindFilters()" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-600">
+            <option value="ALL">Semua Tingkat</option>
+            <option value="OSN-K">OSN-K</option>
+            <option value="OSN-P">OSN-P</option>
+            <option value="OSN-MMT">OSN-MMT (Visual)</option>
+          </select>
+          <select id="f-year" onchange="applyGrindFilters()" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-600">
+            <option value="ALL">Semua Tahun (2022–2026)</option>
+            <option value="2026">2026</option><option value="2025">2025</option><option value="2024">2024</option><option value="2023">2023</option><option value="2022">2022</option>
+          </select>
+          <select id="f-topic" onchange="applyGrindFilters()" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-600">
+            <option value="ALL">Semua 12 Silabus</option>
+          </select>
+          <select id="f-status" onchange="applyGrindFilters()" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 focus:outline-none focus:border-teal-600">
+            <option value="ALL">Semua Status</option>
+            <option value="UNATTEMPTED">Belum Dijawab</option>
+            <option value="REVIEW">Antrean Review (Salah / Ragu)</option>
+            <option value="BOOKMARK">Disimpan (Bookmark)</option>
+            <option value="NUMERIC">Khusus Isian Numerik</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Centered Reading Area (max-w-3xl) -->
+      <div id="grind-stage" class="max-w-3xl mx-auto"></div>
+    </section>
+
+    <!-- ==================== VIEW 3: SIMULASI OSN ==================== -->
+    <section id="view-simulator" class="view-section hidden space-y-6 fade-in">
+      <!-- Setup -->
+      <div id="sim-setup" class="space-y-6">
+        <div class="geo-grid-light bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs">
+          <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Simulator Ujian OSN Asli</h2>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Pilih format tryout resmi untuk melatih manajemen waktu, sistem minus, dan akurasi analisis di bawah tekanan.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Preset 1: OSN-K CBT -->
+          <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:border-teal-500/60 transition">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 text-[11px] font-mono font-bold mb-3">PRESET 1 • CBT</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">OSN-K Pilihan Ganda</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Sistem skor <strong>+4 / -1 / 0</strong>, navigator nomor, tombol ragu-ragu, dan tempo 72 detik/soal.</p>
+              <label class="block text-xs text-slate-600 dark:text-slate-300 mt-4">Jumlah Soal:
+                <select id="sim-osnk-count" class="mt-1 w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs">
+                  <option value="10">10 Soal (12 Menit)</option>
+                  <option value="15">15 Soal (18 Menit)</option>
+                  <option value="20" selected>20 Soal (24 Menit)</option>
+                </select>
+              </label>
+            </div>
+            <button onclick="startSimulation('OSNK')" class="mt-5 w-full py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 font-bold text-xs transition">Mulai OSN-K CBT</button>
+          </div>
+
+          <!-- Preset 2: OSN-P Mixed -->
+          <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:border-indigo-500/60 transition">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-mono font-bold mb-3">PRESET 2 • CAMPURAN</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">OSN-P PG + Numerik</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Kombinasi soal Pilihan Ganda dan <strong>Isian Angka Kuantitatif</strong> (toleransi pembulatan) ala OSN Provinsi.</p>
+              <div class="mt-4 p-2.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 text-[11px] text-indigo-800 dark:text-indigo-200">
+                12 Soal Campuran • 18 Menit • Skor +4 / -1 / 0
+              </div>
+            </div>
+            <button onclick="startSimulation('OSNP')" class="mt-5 w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400 text-white font-bold text-xs transition">Mulai OSN-P Campuran</button>
+          </div>
+
+          <!-- Preset 3: Strict MMT -->
+          <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xs hover:border-amber-500/60 transition">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[11px] font-mono font-bold mb-3">PRESET 3 • STRICT MMT</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">Tes Multimedia (MMT)</h3>
+              <p class="text-xs text-slate-600 dark:text-slate-400 mt-1.5 leading-relaxed">Fokus soal diagram/visual dengan <strong>timer ketat 60 dtk/slide</strong>. Otomatis lanjut tanpa bisa kembali!</p>
+              <div class="mt-4 p-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 text-[11px] text-amber-800 dark:text-amber-200">
+                Standar iGeo/OSN: Benar +3, Salah -1, Kosong 0
+              </div>
+            </div>
+            <button onclick="startSimulation('MMT')" class="mt-5 w-full py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs transition">Mulai Strict MMT</button>
+          </div>
+
+          <!-- Preset 4: Custom -->
+          <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xs">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-mono font-bold mb-3">PRESET 4 • KUSTOM</span>
+              <h3 class="font-bold text-base text-slate-900 dark:text-white">Simulasi Kustom</h3>
+              <div class="mt-2.5 space-y-2 text-xs">
+                <select id="sim-custom-topic" class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-xs">
+                  <option value="ALL">Semua 12 Silabus</option>
+                </select>
+                <div class="grid grid-cols-2 gap-2">
+                  <input type="number" id="sim-custom-count" value="10" min="1" max="50" placeholder="Soal" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 font-mono text-xs" />
+                  <input type="number" id="sim-custom-mins" value="12" min="1" max="180" placeholder="Menit" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 font-mono text-xs" />
+                </div>
+                <label class="flex items-center gap-2 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer pt-1">
+                  <input type="checkbox" id="sim-custom-minus" checked class="rounded text-teal-600" />
+                  <span>Sistem Minus (+4 / -1 / 0)</span>
+                </label>
+              </div>
+            </div>
+            <button onclick="startSimulation('CUSTOM')" class="mt-4 w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-200 dark:hover:bg-white text-white dark:text-slate-950 font-bold text-xs transition">Mulai Kustom</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Exam -->
+      <div id="sim-active" class="hidden space-y-4">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 sticky top-14 lg:top-4 z-20 shadow-sm">
+          <div class="flex items-center gap-2.5">
+            <span id="sim-badge" class="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-mono font-bold">OSN-K</span>
+            <span id="sim-rule-text" class="text-xs text-slate-500 dark:text-slate-400 hidden sm:inline">Skor: +4 / -1 / 0</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="sim-timer-box" class="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-mono text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <i data-lucide="clock" class="w-4 h-4 text-teal-600 dark:text-teal-400"></i>
+              <span id="sim-timer">12:00</span>
+            </div>
+            <button onclick="confirmSubmitSim()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">Kumpulkan</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-xs">
+            <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+              <span id="sim-q-num" class="font-mono text-xs font-bold text-teal-700 dark:text-teal-400">SOAL 1 / 10</span>
+              <span id="sim-q-meta" class="text-xs text-slate-500 dark:text-slate-400">Topik</span>
+            </div>
+            <div id="sim-q-visual" class="hidden"></div>
+            <p id="sim-q-text" class="text-base text-slate-900 dark:text-slate-100 leading-relaxed font-medium"></p>
+            <div id="sim-q-input-area" class="space-y-2.5"></div>
+            <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex gap-2">
+                <button onclick="clearSimAnswer()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold">Kosongkan</button>
+                <button id="sim-flag-btn" onclick="toggleSimFlag()" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="flag" class="w-3.5 h-3.5"></i> Ragu-ragu
+                </button>
+              </div>
+              <div class="flex gap-2">
+                <button id="sim-prev-btn" onclick="simStep(-1)" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold disabled:opacity-40">&larr; Sebelumnya</button>
+                <button id="sim-next-btn" onclick="simStep(1)" class="px-4 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 text-white dark:text-slate-950 text-xs font-bold">Berikutnya &rarr;</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col justify-between shadow-xs">
+            <div>
+              <h4 class="font-bold text-sm text-slate-900 dark:text-white mb-1">Navigator Soal</h4>
+              <p id="sim-nav-hint" class="text-[11px] text-slate-500 dark:text-slate-400 mb-4">Klik nomor untuk berpindah.</p>
+              <div id="sim-nav-grid" class="grid grid-cols-5 gap-2"></div>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 grid grid-cols-3 gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-teal-500/25 border border-teal-600"></span> Dijawab</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-400/30 border border-amber-500"></span> Ragu</div>
+              <div class="flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600"></span> Kosong</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div id="sim-result" class="hidden space-y-6"></div>
+    </section>
+
+    <!-- ==================== VIEW 4: PETA RELEVANSI 2022–2026 ==================== -->
+    <section id="view-relevancy" class="view-section hidden space-y-6 fade-in">
+      <div class="geo-grid-light bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs">
+        <span class="inline-block px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-semibold mb-2">Panduan Prioritas Belajar</span>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white">Peta Relevansi OSN Geografi 2022–2026</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1 max-w-3xl">Soal OSN Geografi era 2022–2026 telah bergeser jauh dari hafalan definisi menuju <strong>analisis kausalitas First-Principles, pembacaan grafik/peta, dan perhitungan terapan</strong>. Gunakan peta ini untuk memprioritaskan topik yang paling sering keluar.</p>
+      </div>
+
+      <!-- 4 Pillars of Modern OSN Trend -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-teal-700 dark:text-teal-400">TREN 1 • WAJIB KUASAI</span>
+            <button onclick="jumpFilter({topic:'Iklim & Perubahan Iklim'})" class="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline">Latih Sekarang &rarr;</button>
+          </div>
+          <h3 class="font-bold text-slate-900 dark:text-white">Dinamika Iklim & Sirkulasi Global</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">Juri sangat sering menguji mekanisme fisik di balik <strong>Efek Foehn (adiabatik basah vs kering)</strong>, <strong>ENSO 2023/2024</strong>, <strong>Front Polar 60° LU</strong>, hingga pelemahan <strong>AMOC/Termohalin</strong> akibat pencairan es kutub.</p>
+        </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-indigo-700 dark:text-indigo-400">TREN 2 • KUANTITATIF OSN-P</span>
+            <button onclick="jumpFilter({status:'NUMERIC'})" class="text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:underline">Latih Numerik &rarr;</button>
+          </div>
+          <h3 class="font-bold text-slate-900 dark:text-white">Perhitungan Terapan (Energi, Suhu, Skala, Demografi)</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">Di OSN-P 2024–2026, soal hitungan praktis seperti <strong>konversi potensi PLTA (MW ke VA dengan faktor daya)</strong>, <strong>Lapse Rate</strong>, <strong>Interval Kontur</strong>, dan <strong>Rule of 70 (Doubling Time)</strong> menjadi pembeda utama peraih medali.</p>
+        </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-amber-700 dark:text-amber-400">TREN 3 • VISUAL MMT</span>
+            <button onclick="jumpFilter({level:'OSN-MMT'})" class="text-xs font-semibold text-amber-700 dark:text-amber-400 hover:underline">Latih Visual &rarr;</button>
+          </div>
+          <h3 class="font-bold text-slate-900 dark:text-white">Interpretasi Diagram Geomorfologi & Peta Kontur</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">Penguasaan <strong>Aturan V kontur</strong>, <strong>refraksi gelombang di tanjung-teluk</strong>, <strong>erosi diferensial (Pinnacle–Plateau)</strong>, dan <strong>Siklus Wilson</strong> hampir selalu muncul di babak OSN-K dan Multimedia.</p>
+        </div>
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-mono font-bold text-rose-700 dark:text-rose-400">TREN 4 • GEOGRAFI MANUSIA MODERN</span>
+            <button onclick="jumpFilter({topic:'Geografi Kota & Perencanaan Kota'})" class="text-xs font-semibold text-rose-700 dark:text-rose-400 hover:underline">Latih Kota &rarr;</button>
+          </div>
+          <h3 class="font-bold text-slate-900 dark:text-white">Bencana Majemuk, Kota Modern & Planetary Boundaries</h3>
+          <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">Isu kontemporer seperti <strong>banjir rob + land subsidence Pantura</strong>, <strong>gentrifikasi & pemilihan BRT vs MRT</strong>, <strong>Planetary Boundaries</strong>, serta <strong>Footloose Industry & Sektor Quinary</strong> mendominasi OSN 2024–2026.</p>
+        </div>
+      </div>
+
+      <!-- Priority Matrix Table -->
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs overflow-x-auto">
+        <h3 class="font-bold text-slate-900 dark:text-white text-base mb-3">Matriks Prioritas 12 Silabus OSN (2022–2026)</h3>
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 uppercase font-mono">
+              <th class="py-2.5 px-3">Silabus Resmi</th>
+              <th class="py-2.5 px-3">Fokus Relevan 2022–2026</th>
+              <th class="py-2.5 px-3">Prioritas</th>
+              <th class="py-2.5 px-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="relevancy-matrix-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: STUDIO ADD-ON ==================== -->
+    <section id="view-studio" class="view-section hidden space-y-6 fade-in">
+      <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 dark:text-white">Studio Add-On & Manajemen Bank Soal</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tambahkan soal custom PG/Numerik, impor massal JSON dari PDF, atau backup seluruh progresmu.</p>
+        </div>
+        <div class="flex gap-1.5 bg-slate-100 dark:bg-[#0B1120] p-1 rounded-xl self-start">
+          <button onclick="switchStudioTab('manual')" id="stab-manual" class="stab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Tambah Manual</button>
+          <button onclick="switchStudioTab('bulk')" id="stab-bulk" class="stab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Bulk JSON & Backup</button>
+          <button onclick="switchStudioTab('manage')" id="stab-manage" class="stab px-3 py-1.5 rounded-lg text-xs font-semibold transition">Kelola Soal</button>
+        </div>
+      </div>
+
+      <!-- Tab 1: Manual -->
+      <div id="spanel-manual" class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs">
+        <form id="custom-q-form" onsubmit="saveCustomQuestion(event)" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Silabus OSN *</label>
+              <select id="cq-topic" required class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Subtopik *</label>
+              <input type="text" id="cq-subtopic" required placeholder="misal: Efek Foehn" class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tingkat</label>
+                <select id="cq-level" class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-2 text-xs">
+                  <option value="OSN-K">OSN-K</option><option value="OSN-P">OSN-P</option><option value="OSN-MMT">OSN-MMT</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tahun</label>
+                <input type="number" id="cq-year" value="2026" min="2013" max="2030" class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-2 py-2 text-xs font-mono" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Tipe Soal</label>
+              <select id="cq-type" onchange="toggleCustomTypeFields()" class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-semibold">
+                <option value="MCQ">Pilihan Ganda (A–E)</option>
+                <option value="NUMERIC">Isian Numerik (Angka)</option>
+              </select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Upload Gambar Peta/Grafik (Opsional)</label>
+              <input type="file" id="cq-img" accept="image/*" class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-teal-50 dark:file:bg-slate-800 file:text-teal-700 dark:file:text-teal-300" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1">Pertanyaan *</label>
+            <textarea id="cq-question" required rows="3" placeholder="Tuliskan soal atau studi kasus..." class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm"></textarea>
+          </div>
+
+          <!-- MCQ Fields -->
+          <div id="cq-mcq-box" class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <input type="text" id="cq-A" placeholder="Opsi A" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            <input type="text" id="cq-B" placeholder="Opsi B" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            <input type="text" id="cq-C" placeholder="Opsi C" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            <input type="text" id="cq-D" placeholder="Opsi D" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            <input type="text" id="cq-E" placeholder="Opsi E" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            <select id="cq-correct" class="bg-teal-50 dark:bg-teal-500/15 border border-teal-300 dark:border-teal-500/40 rounded-xl px-3 py-2 text-xs font-bold text-teal-800 dark:text-teal-300">
+              <option value="A">Kunci: A</option><option value="B">Kunci: B</option><option value="C">Kunci: C</option><option value="D">Kunci: D</option><option value="E">Kunci: E</option>
+            </select>
+          </div>
+
+          <!-- Numeric Fields -->
+          <div id="cq-num-box" class="hidden grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <input type="number" step="any" id="cq-num-ans" placeholder="Jawaban Angka (misal: 17.5)" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono" />
+            <input type="number" step="any" id="cq-num-tol" value="0.5" placeholder="Toleransi (±)" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono" />
+            <input type="text" id="cq-num-unit" placeholder="Satuan (misal: °C, VA, tahun)" class="bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          </div>
+
+          <!-- First-Principles Explanation -->
+          <div class="p-4 rounded-xl bg-teal-50/60 dark:bg-teal-500/5 border border-teal-200/80 dark:border-teal-500/20 space-y-2.5">
+            <h4 class="text-xs font-bold text-teal-800 dark:text-teal-300">Pembahasan First-Principles</h4>
+            <input type="text" id="cq-tldr" required placeholder="1. Inti Jawaban (1–2 kalimat) *" class="w-full bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+            <textarea id="cq-steps" required rows="2" placeholder="2. Alur Logika First-Principles (pisahkan tiap langkah dengan baris baru) *" class="w-full bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs"></textarea>
+            <input type="text" id="cq-formula" placeholder="3. Rumus / Prinsip Kunci (opsional)" class="w-full bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-mono" />
+            <input type="text" id="cq-traps" required placeholder="4. Bedah Jebakan Opsi & Relevansi OSN *" class="w-full bg-white dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs" />
+          </div>
+
+          <div class="flex justify-end">
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 text-white dark:text-slate-950 font-bold text-xs transition">Simpan ke Bank Soal</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Tab 2: Bulk JSON & Backup -->
+      <div id="spanel-bulk" class="hidden space-y-5">
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-sm text-slate-900 dark:text-white">Bulk Import JSON (Konversi PDF OSN &rarr; Soal Interaktif)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Salin prompt di samping, berikan teks soal PDF ke AI, lalu tempel hasil JSON-nya di bawah.</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="copyAIPrompt()" class="px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Prompt AI
+              </button>
+              <button onclick="loadSampleJSON()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Contoh JSON</button>
+            </div>
+          </div>
+          <textarea id="bulk-json-box" rows="9" placeholder='[ { "year": 2025, "level": "OSN-K", "topic": "Iklim & Perubahan Iklim", "subtopic": "...", "type": "MCQ", "question": "...", "options": {"A":"...","B":"...","C":"...","D":"...","E":"..."}, "correctAnswer": "B", "tldr": "...", "steps": [{"title":"Langkah 1","text":"..."}], "distractorAnatomy": "...", "relevanceNote": "..." } ]' class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono text-xs"></textarea>
+          <div class="flex justify-end">
+            <button onclick="importBulkJSON()" class="px-5 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 text-white dark:text-slate-950 font-bold text-xs">Import Soal JSON</button>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h3 class="font-bold text-sm text-slate-900 dark:text-white">Backup, Restore & Reset Progres</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Simpan seluruh soal custom, catatan pribadi, dan statistik progres ke file `.json`.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="exportBackup()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-semibold">Export Backup</button>
+            <label class="px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300 text-xs font-semibold cursor-pointer">
+              Import Backup <input type="file" accept=".json" onchange="importBackup(event)" class="hidden" />
+            </label>
+            <button onclick="confirmResetProgress()" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-semibold">Reset Progres</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Manage -->
+      <div id="spanel-manage" class="hidden bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-xs space-y-4">
+        <input type="text" id="manage-search" oninput="renderManageList()" placeholder="Cari soal berdasarkan kata kunci, topik, atau tahun..." class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2 text-xs" />
+        <div id="manage-list" class="space-y-2 max-h-[500px] overflow-y-auto pr-1"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS & TOASTS ==================== -->
+  <!-- Zoom Modal -->
+  <div id="zoom-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5"><i data-lucide="zoom-in" class="w-4 h-4 text-teal-600"></i> Inspeksi Diagram</span>
+        <div class="flex items-center gap-1.5">
+          <button onclick="adjustZoom(-0.2)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono">-</button>
+          <button onclick="resetZoom()" id="zoom-label" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono">100%</button>
+          <button onclick="adjustZoom(0.2)" class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-xs font-mono">+</button>
+          <button onclick="closeZoomModal()" class="ml-2 p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-slate-600 dark:text-slate-300"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+      </div>
+      <div class="flex-1 overflow-auto p-6 bg-slate-50 dark:bg-[#0B1120] flex items-center justify-center">
+        <div id="zoom-body" class="transition-transform duration-150 origin-center"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-bold text-slate-900 dark:text-white">Konfirmasi</h3>
+      <p id="confirm-msg" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed"></p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold">Batal</button>
+        <button id="confirm-ok" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 space-y-2 pointer-events-none"></div>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // 1. 12 OFFICIAL OSN GEOGRAFI SYLLABUS TOPICS
+    const TOPICS = [
+      "Iklim & Perubahan Iklim",
+      "Kebencanaan & Manajemen Bencana",
+      "Sumber Daya & Manajemen Sumber Daya",
+      "Geografi Lingkungan & Pembangunan Berkelanjutan",
+      "Geomorfologi & Penggunaan Lahan",
+      "Geografi Pertanian & Permasalahan Pangan",
+      "Kependudukan & Dinamika Penduduk",
+      "Geografi Kota & Perencanaan Kota",
+      "Geografi Pembangunan & Teori Keruangan",
+      "Pariwisata & Manajemen Pariwisata",
+      "Geografi Ekonomi & Globalisasi",
+      "Geografi Budaya & Identitas Regional"
+    ];
+    const SHORT_TOPICS = ["Iklim","Bencana","SDA","Lingkungan","Geomorfologi","Pertanian","Penduduk","Kota","Pembangunan","Pariwisata","Ekonomi","Budaya"];
+
+    // 2. SHARP INLINE VECTOR SVG DIAGRAMS
+    const SVG_FOEHN = `<svg viewBox="0 0 560 270" xmlns="http://www.w3.org/2000/svg" class="rounded-xl bg-slate-900 border border-slate-700">
+      <text x="280" y="24" fill="#F8FAFC" font-size="13" font-weight="bold" text-anchor="middle" font-family="Plus Jakarta Sans">Skema Efek Foehn (Hujan Orografis &amp; Pemanasan Adiabatik)</text>
+      <polygon points="80,235 280,75 480,235" fill="#334155" stroke="#64748B" stroke-width="2"/>
+      <text x="280" y="64" fill="#E2E8F0" font-size="11" font-weight="bold" text-anchor="middle">Puncak (2.000 m)</text>
+      <!-- Windward -->
+      <path d="M 35,215 Q 115,175 190,115" fill="none" stroke="#38BDF8" stroke-width="3" marker-end="url(#arrB)"/>
+      <text x="85" y="135" fill="#7DD3FC" font-size="10" font-weight="bold">Sisi Windward (Lembap)</text>
+      <text x="85" y="150" fill="#BAE6FD" font-size="9.5">DALR 1°C/100m → SALR 0,5°C/100m</text>
+      <!-- Cloud & Rain -->
+      <ellipse cx="205" cy="95" rx="45" ry="18" fill="#94A3B8" opacity="0.85"/>
+      <g stroke="#38BDF8" stroke-width="1.5" stroke-dasharray="4 3">
+        <line x1="185" y1="115" x2="178" y2="145"/><line x1="205" y1="115" x2="198" y2="145"/><line x1="225" y1="115" x2="218" y2="145"/>
+      </g>
+      <!-- Leeward Foehn -->
+      <path d="M 305,85 Q 395,145 485,210" fill="none" stroke="#FB7185" stroke-width="3"/>
+      <text x="455" y="125" fill="#FDA4AF" font-size="10" font-weight="bold" text-anchor="middle">Sisi Leeward (Angin Foehn)</text>
+      <text x="455" y="140" fill="#FECDD3" font-size="9.5" text-anchor="middle">Turun Kering: +1°C / 100m</text>
+      <text x="455" y="155" fill="#FDE047" font-size="10" font-weight="bold" text-anchor="middle">Suhu Akhir Lebih Panas!</text>
+      <line x1="20" y1="235" x2="540" y2="235" stroke="#475569" stroke-width="2"/>
+    </svg>`;
+
+    const SVG_AMOC = `<svg viewBox="0 0 560 270" xmlns="http://www.w3.org/2000/svg" class="rounded-xl bg-slate-900 border border-slate-700">
+      <text x="280" y="24" fill="#F8FAFC" font-size="13" font-weight="bold" text-anchor="middle">Sirkulasi Termohalin (AMOC) &amp; Dampak Pencairan Es Greenland</text>
+      <rect x="30" y="45" width="500" height="195" rx="10" fill="#0F172A" stroke="#334155"/>
+      <!-- Warm Surface Current -->
+      <path d="M 80,195 C 160,150 260,115 395,88" fill="none" stroke="#F43F5E" stroke-width="5"/>
+      <text x="195" y="120" fill="#FDA4AF" font-size="10.5" font-weight="bold">Arus Permukaan Hangat (Gulf Stream)</text>
+      <!-- Cold Deep Return -->
+      <path d="M 410,105 C 430,150 310,195 100,215" fill="none" stroke="#38BDF8" stroke-width="4" stroke-dasharray="7 4"/>
+      <text x="300" y="212" fill="#7DD3FC" font-size="10.5" font-weight="bold">Arus Dalam Dingin &amp; Asin (NADW)</text>
+      <!-- Greenland Freshwater -->
+      <ellipse cx="425" cy="78" rx="48" ry="20" fill="#E2E8F0"/>
+      <text x="425" y="82" fill="#0F172A" font-size="10" font-weight="bold" text-anchor="middle">Es Greenland</text>
+      <text x="425" y="122" fill="#FDE047" font-size="9.5" font-weight="bold" text-anchor="middle">Air Tawar Cair → Salinitas Turun</text>
+      <text x="425" y="136" fill="#FDE047" font-size="9.5" text-anchor="middle">Densitas Turun → Downwelling Melemah</text>
+      <text x="75" y="218" fill="#94A3B8" font-size="10">Ekuator / Tropis</text>
+      <text x="495" y="65" fill="#94A3B8" font-size="10" text-anchor="end">Atlantik Utara</text>
+    </svg>`;
+
+    const SVG_MESA = `<svg viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" class="rounded-xl bg-slate-900 border border-slate-700">
+      <text x="280" y="24" fill="#F8FAFC" font-size="13" font-weight="bold" text-anchor="middle">Evolusi Bentang Alam Struktural (Erosi Diferensial)</text>
+      <!-- Plateau -->
+      <polygon points="30,210 55,95 210,95 230,210" fill="#475569" stroke="#94A3B8" stroke-width="1.5"/>
+      <rect x="55" y="95" width="155" height="14" fill="#F59E0B" opacity="0.8"/>
+      <text x="132" y="82" fill="#FDE68A" font-size="11" font-weight="bold" text-anchor="middle">Plateau (Terluas)</text>
+      <!-- Mesa -->
+      <polygon points="250,210 270,95 355,95 375,210" fill="#475569" stroke="#94A3B8" stroke-width="1.5"/>
+      <rect x="270" y="95" width="85" height="14" fill="#F59E0B" opacity="0.8"/>
+      <text x="312" y="82" fill="#FDE68A" font-size="11" font-weight="bold" text-anchor="middle">Mesa</text>
+      <!-- Butte -->
+      <polygon points="395,210 412,95 452,95 468,210" fill="#475569" stroke="#94A3B8" stroke-width="1.5"/>
+      <rect x="412" y="95" width="40" height="14" fill="#F59E0B" opacity="0.8"/>
+      <text x="432" y="82" fill="#FDE68A" font-size="11" font-weight="bold" text-anchor="middle">Butte</text>
+      <!-- Pinnacle -->
+      <polygon points="488,210 503,95 513,95 528,210" fill="#475569" stroke="#94A3B8" stroke-width="1.5"/>
+      <text x="508" y="82" fill="#FDE68A" font-size="11" font-weight="bold" text-anchor="middle">Pinnacle</text>
+      <text x="280" y="232" fill="#94A3B8" font-size="10" text-anchor="middle">Lapisan atas (kuning) = Batuan Resisten (Caprock) melindungi batuan lunak di bawahnya</text>
+    </svg>`;
+
+    const SVG_REFRACTION = `<svg viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg" class="rounded-xl bg-slate-900 border border-slate-700">
+      <text x="280" y="24" fill="#F8FAFC" font-size="13" font-weight="bold" text-anchor="middle">Refraksi Gelombang Laut pada Pesisir Bertanjung &amp; Berteluk</text>
+      <!-- Coastline: Headland in center, Bays on sides -->
+      <path d="M 30,90 Q 115,50 190,105 Q 280,155 370,105 Q 445,50 530,90 L 530,40 L 30,40 Z" fill="#64748B" stroke="#CBD5E1" stroke-width="2"/>
+      <text x="280" y="75" fill="#F8FAFC" font-size="11" font-weight="bold" text-anchor="middle">TANJUNG (Headland)</text>
+      <text x="115" y="62" fill="#E2E8F0" font-size="10" text-anchor="middle">TELUK (Bay)</text>
+      <text x="445" y="62" fill="#E2E8F0" font-size="10" text-anchor="middle">TELUK (Bay)</text>
+      <!-- Wave Crests bending -->
+      <path d="M 30,225 L 530,225" stroke="#38BDF8" stroke-width="2"/>
+      <path d="M 30,195 Q 280,185 530,195" fill="none" stroke="#38BDF8" stroke-width="2"/>
+      <path d="M 30,165 Q 150,150 280,168 Q 410,150 530,165" fill="none" stroke="#38BDF8" stroke-width="2"/>
+      <!-- Wave Orthogonals (Energy Rays) converging on Headland -->
+      <path d="M 200,235 Q 210,180 255,138" fill="none" stroke="#F43F5E" stroke-width="2.5"/>
+      <path d="M 280,235 L 280,145" fill="none" stroke="#F43F5E" stroke-width="2.5"/>
+      <path d="M 360,235 Q 350,180 305,138" fill="none" stroke="#F43F5E" stroke-width="2.5"/>
+      <!-- Diverging Rays into Bays -->
+      <path d="M 110,235 Q 100,160 115,90" fill="none" stroke="#10B981" stroke-width="2" stroke-dasharray="4 3"/>
+      <path d="M 450,235 Q 460,160 445,90" fill="none" stroke="#10B981" stroke-width="2" stroke-dasharray="4 3"/>
+      <text x="280" y="250" fill="#FDA4AF" font-size="10" font-weight="bold" text-anchor="middle">Energi Terkonsentrasi di Tanjung (Erosi) • Menyebar di Teluk (Sedimentasi)</text>
+    </svg>`;
+
+    const SVG_CONTOUR = `<svg viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg" class="rounded-xl bg-slate-900 border border-slate-700">
+      <text x="20" y="24" fill="#F8FAFC" font-size="12.5" font-weight="bold">Peta Kontur Lembah Sungai (Aturan Huruf V)</text>
+      <text x="535" y="24" fill="#94A3B8" font-size="11" text-anchor="end" font-family="JetBrains Mono">Utara ↑</text>
+      <path d="M 50,230 Q 170,210 255,160 Q 275,148 295,165 Q 375,215 505,230" fill="none" stroke="#94A3B8" stroke-width="1.5"/>
+      <text x="475" y="222" fill="#94A3B8" font-size="10" font-family="JetBrains Mono">100 m</text>
+      <path d="M 70,185 Q 185,170 265,122 Q 285,110 305,128 Q 385,172 490,188" fill="none" stroke="#CBD5E1" stroke-width="1.8"/>
+      <text x="462" y="180" fill="#CBD5E1" font-size="10" font-family="JetBrains Mono">150 m</text>
+      <path d="M 95,138 Q 200,126 275,85 Q 295,72 315,90 Q 395,130 470,144" fill="none" stroke="#94A3B8" stroke-width="1.5"/>
+      <text x="445" y="135" fill="#94A3B8" font-size="10" font-family="JetBrains Mono">200 m</text>
+      <!-- River -->
+      <path d="M 315,52 Q 285,105 262,155 Q 230,205 190,248" fill="none" stroke="#38BDF8" stroke-width="3" stroke-dasharray="6 3"/>
+      <text x="200" y="242" fill="#7DD3FC" font-size="11" font-weight="bold">Alur Sungai</text>
+    </svg>`;
+
+    const SVG_DTM = `<svg viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg" class="rounded-xl bg-slate-900 border border-slate-700">
+      <text x="280" y="22" fill="#F8FAFC" font-size="13" font-weight="bold" text-anchor="middle">Model Transisi Demografi (Tahap 1 – 5)</text>
+      <g stroke="#334155" stroke-dasharray="4 4">
+        <line x1="145" y1="40" x2="145" y2="220"/><line x1="235" y1="40" x2="235" y2="220"/>
+        <line x1="335" y1="40" x2="335" y2="220"/><line x1="435" y1="40" x2="435" y2="220"/>
+      </g>
+      <rect x="435" y="40" width="85" height="180" fill="#F43F5E" opacity="0.1"/>
+      <line x1="50" y1="220" x2="520" y2="220" stroke="#64748B" stroke-width="1.5"/>
+      <line x1="50" y1="40" x2="50" y2="220" stroke="#64748B" stroke-width="1.5"/>
+      <!-- CBR -->
+      <path d="M 55,70 L 145,72 C 185,74 210,82 235,92 C 275,115 305,165 335,185 L 435,190 C 465,194 490,204 515,208" fill="none" stroke="#10B981" stroke-width="3"/>
+      <text x="60" y="60" fill="#34D399" font-size="10.5" font-weight="bold">CBR (Kelahiran)</text>
+      <!-- CDR -->
+      <path d="M 55,78 L 145,80 C 175,105 200,158 235,176 C 270,186 305,192 335,194 L 435,193 C 465,190 490,185 515,182" fill="none" stroke="#F43F5E" stroke-width="3"/>
+      <text x="60" y="96" fill="#FDA4AF" font-size="10.5" font-weight="bold">CDR (Kematian)</text>
+      <g fill="#CBD5E1" font-size="10.5" font-weight="bold" text-anchor="middle" font-family="JetBrains Mono">
+        <text x="98" y="240">Tahap 1</text><text x="190" y="240">Tahap 2</text><text x="285" y="240">Tahap 3</text><text x="385" y="240">Tahap 4</text><text x="478" y="240" fill="#FDA4AF">Tahap 5</text>
+      </g>
+    </svg>`;
+
+    // 3. CURATED 30-QUESTION BANK (OSN-K, OSN-P, OSN-MMT 2022–2026)
+    const SEED_QUESTIONS = [
+      {
+        id: "gf-01", year: 2024, level: "OSN-K", topic: "Iklim & Perubahan Iklim", subtopic: "Efek Foehn & Proses Adiabatik", type: "MCQ", relevancyTag: "Visual MMT", targetTimeSec: 72,
+        visualSvg: SVG_FOEHN,
+        question: "Perhatikan skema pergerakan massa udara melintasi pegunungan di atas. Mengapa udara yang menuruni lereng belakang (leeward / angin Foehn) bersuhu jauh lebih panas dan kering dibandingkan suhu udara pada ketinggian yang sama di lereng depan (windward)?",
+        options: {
+          A: "Karena di sisi leeward terdapat banyak gunung berapi aktif yang memanaskan udara",
+          B: "Karena saat naik terjadi kondensasi yang melepaskan panas laten (SALR ~0,5°C/100m), sedangkan saat turun udara kering mengalami kompresi adiabatik lebih cepat (DALR 1°C/100m)",
+          C: "Karena kecepatan angin di sisi windward lebih cepat sehingga menyerap panas matahari",
+          D: "Karena vegetasi di sisi leeward menyerap seluruh uap air dari atmosfer",
+          E: "Karena tekanan udara di puncak pegunungan lebih tinggi daripada di lembah"
+        },
+        correctAnswer: "B",
+        tldr: "Selisih laju pendinginan adiabatik basah (0,5°C/100m) saat naik dan pemanasan adiabatik kering (1°C/100m) saat turun membuat udara leeward jauh lebih panas dan kering.",
+        steps: [
+          { title: "Kenaikan & Kondensasi (Windward)", text: "Udara lembap naik, mendingin hingga titik embun, lalu uap air mengembun menjadi awan/hujan. Proses kondensasi melepaskan panas laten sehingga laju penurunan suhu melambat menjadi SALR (~0,5–0,6°C/100m)." },
+          { title: "Kehilangan Uap Air", text: "Sebagian besar uap air jatuh sebagai hujan orografis di sisi windward, sehingga udara yang melewati puncak menjadi kering." },
+          { title: "Penurunan & Kompresi (Leeward)", text: "Saat menuruni lereng leeward, udara kering terkompresi oleh tekanan yang meningkat dan memanas pada laju penuh DALR (1°C/100m), menghasilkan angin panas-kering (Foehn, Bohorok, Kumbang)." }
+        ],
+        formulaOrRule: "DALR (Kering) ≈ 1,0°C / 100 m  >  SALR (Basah) ≈ 0,5–0,6°C / 100 m",
+        distractorAnatomy: "Opsi A & D tidak menjelaskan termodinamika atmosfer. Opsi E terbalik secara fisika karena tekanan udara selalu menurun terhadap ketinggian.",
+        relevanceNote: "Muncul di OSN-K 2024 dan sering diulang dengan variasi angka perhitungan suhu akhir di lereng leeward."
+      },
+      {
+        id: "gf-02", year: 2024, level: "OSN-K", topic: "Iklim & Perubahan Iklim", subtopic: "Sirkulasi Atmosfer Global (Front Polar)", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 65,
+        question: "Sabuk lintang sekitar 60° LU dan 60° LS dikenal sebagai zona dengan tutupan awan tinggi dan curah hujan cukup melimpah sepanjang tahun. Mekanisme sirkulasi atmosfer utama penyebab fenomena tersebut adalah...",
+        options: {
+          A: "Subsiden massa udara kering dari pertemuan Sel Hadley dan Sel Ferrel",
+          B: "Konvergensi massa udara hangat dari Sel Ferrel (angin barat) dan massa udara dingin dari Sel Polar (angin timur kutub) yang membentuk Front Polar",
+          C: "Pemanasan insolasi matahari tegak lurus sepanjang tahun seperti di ekuator",
+          D: "Dominasi arus laut dingin yang menghentikan penguapan di lintang 60°",
+          E: "Tidak adanya gaya Coriolis pada lintang 60° sehingga udara bergerak vertikal"
+        },
+        correctAnswer: "B",
+        tldr: "Pada lintang ~60°, massa udara hangat (Sel Ferrel) bertumbukan dengan massa udara dingin (Sel Polar) membentuk zona tekanan rendah subpolar dan Front Polar.",
+        steps: [
+          { title: "Konvergensi Dua Massa Udara", text: "Angin Barat (Westerlies) yang relatif hangat bertemu dengan Angin Timur Kutub (Polar Easterlies) yang sangat dingin di sekitar 60°." },
+          { title: "Pengangkatan Frontal (Frontal Lifting)", text: "Karena udara hangat kurang rapat (densitas lebih rendah), udara tersebut dipaksa naik di atas baji udara kutub yang dingin." },
+          { title: "Kondensasi & Siklon Lintang Tengah", text: "Udara yang naik mengalami pendinginan adiabatik, membentuk awan luas, presipitasi, dan sistem badai siklon ekstratropis." }
+        ],
+        formulaOrRule: "0° = ITCZ (Tekanan Rendah) | 30° = STHP (Tekanan Tinggi/Gurun) | 60° = Front Polar (Tekanan Rendah/Basah)",
+        distractorAnatomy: "Opsi A adalah kondisi lintang 30° (sabuk gurun subtropis). Opsi E salah karena gaya Coriolis justru makin besar mendekati kutub.",
+        relevanceNote: "Soal autentik OSN-K 2024; model 3-sel atmosfer (Hadley–Ferrel–Polar) adalah fondasi wajib hampir di setiap tahun OSN."
+      },
+      {
+        id: "gf-03", year: 2024, level: "OSN-K", topic: "Iklim & Perubahan Iklim", subtopic: "Perubahan Iklim & ENSO 2023", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 75,
+        question: "Menurut standar WMO, identifikasi perubahan iklim (climate change) membutuhkan deret data minimal 30 tahun untuk mendeteksi pergeseran nilai rata-rata dan variansinya. Sementara itu, anomali ENSO El Niño kuat pada 2023 di Indonesia secara langsung memicu lonjakan konsentrasi gas karbon monoksida (CO) di atmosfer terutama karena...",
+        options: {
+          A: "Peningkatan aktivitas fotosintesis hutan hujan tropis saat musim kering",
+          B: "Subsiden udara kering memicu kekeringan ekstrem dan pembakaran tidak sempurna lahan gambut serta hutan",
+          C: "Meningkatnya curah hujan konvektif yang melarutkan gas CO dari samudra",
+          D: "Melemahnya aktivitas transportasi darat di seluruh wilayah Indonesia",
+          E: "Pendinginan suhu permukaan laut di Pasifik Tengah dan Timur"
+        },
+        correctAnswer: "B",
+        tldr: "El Niño memicu kekeringan ekstrem di Indonesia yang menyebabkan kebakaran gambut (pembakaran tidak sempurna/smoldering) penghasil gas CO masif.",
+        steps: [
+          { title: "Anomali Sirkulasi Walker", text: "Saat El Niño 2023, kolam air hangat bergeser ke Pasifik Tengah/Timur sehingga Indonesia mengalami subsiden udara kering." },
+          { title: "Penurunan Muka Air Tanah Gambut", text: "Lahan gambut tropis yang terdrainase mengering dan menjadi sangat mudah terbakar." },
+          { title: "Pembakaran Tidak Sempurna", text: "Api gambut membara di bawah permukaan (smoldering) dengan suplai oksigen terbatas, melepaskan CO, CO2, dan partikulat PM2.5 secara ekstrem." }
+        ],
+        formulaOrRule: "Iklim = Statistik cuaca ≥ 30 tahun (Mean & Variansi) | El Niño → Kekeringan Indonesia → Karhutla Gambut → Lonjakan CO",
+        distractorAnatomy: "Opsi C & E adalah karakteristik La Niña. Opsi A keliru karena fotosintesis justru menyerap CO2 dan menghasilkan O2.",
+        relevanceNote: "Menggabungkan konsep statistik iklim dan studi kasus aktual ENSO 2023 yang diujikan pada OSN-K 2024."
+      },
+      {
+        id: "gf-04", year: 2025, level: "OSN-MMT", topic: "Iklim & Perubahan Iklim", subtopic: "Sirkulasi Termohalin (AMOC)", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 70,
+        visualSvg: SVG_AMOC,
+        question: "Perhatikan diagram Sirkulasi Termohalin (AMOC) di atas. Jika pemanasan global mempercepat pencairan lapisan es Greenland secara masif, rantai dampak fisik yang paling mungkin terjadi terhadap sirkulasi laut dan iklim Eropa Utara adalah...",
+        options: {
+          A: "Salinitas Atlantik Utara meningkat drastis sehingga arus Gulf Stream mengalir dua kali lebih cepat",
+          B: "Masuknya air tawar menurunkan salinitas dan densitas air laut, melemahkan downwelling AMOC, sehingga pasokan panas ke Eropa Utara berkurang (pendinginan ekstrem)",
+          C: "Air laut Atlantik Utara menjadi lebih berat dan langsung membeku di dasar samudra tropis",
+          D: "Eropa Utara berubah menjadi gurun tropis bersuhu 45°C sepanjang tahun",
+          E: "Sirkulasi termohalin tidak dipengaruhi oleh salinitas, melainkan hanya oleh pasang surut bulan"
+        },
+        correctAnswer: "B",
+        tldr: "Air tawar hasil pencairan es menurunkan salinitas dan massa jenis air laut, menghambat tenggelamnya air (downwelling) sehingga AMOC melemah dan Eropa Utara mendingin.",
+        steps: [
+          { title: "Mesin Densitas Termohalin", text: "AMOC digerakkan oleh perbedaan densitas air laut (Thermo = suhu, Haline = salinitas). Air hangat-asin mengalir ke utara, mendingin, menjadi sangat padat, lalu tenggelam (downwelling)." },
+          { title: "Pengenceran oleh Es Greenland", text: "Pencairan es memasukkan air tawar dalam volume raksasa ke Atlantik Utara, menurunkan kadar garam (salinitas)." },
+          { title: "Pelemahan Transpor Panas", text: "Air yang kurang asin menjadi terlalu ringan untuk tenggelam. Akibatnya tarikan arus hangat Gulf Stream melemah dan Eropa Utara kehilangan pemanas alaminya." }
+        ],
+        formulaOrRule: "Densitas Air Laut (ρ) ↑ jika Suhu ↓ dan Salinitas ↑",
+        distractorAnatomy: "Opsi A terbalik karena es adalah air tawar (menurunkan salinitas). Opsi E salah karena pasang surut bukan penggerak utama sirkulasi dalam samudra.",
+        relevanceNote: "Topik tipping point iklim (AMOC) menjadi tren utama soal OSN 2025–2026 dan iGeo."
+      },
+      {
+        id: "gf-05", year: 2026, level: "OSN-P", topic: "Iklim & Perubahan Iklim", subtopic: "Gradien Suhu Lingkungan (Lapse Rate)", type: "NUMERIC", relevancyTag: "Kuantitatif Wajib", targetTimeSec: 60,
+        question: "Suhu udara di permukaan laut (0 mdpl) tercatat sebesar 26,5°C. Jika gradien penurunan suhu lingkungan (Environmental Lapse Rate) di wilayah tersebut adalah 0,6°C per 100 meter kenaikan elevasi, berapakah perkiraan suhu udara pada ketinggian 1.500 mdpl? (Masukkan angka dalam °C, gunakan titik untuk desimal)",
+        numericAnswer: 17.5, tolerance: 0.1, unit: "°C",
+        tldr: "Suhu pada ketinggian 1.500 mdpl adalah 17,5°C.",
+        steps: [
+          { title: "Identifikasi Variabel", text: "T0 = 26,5°C, ketinggian h = 1.500 m, laju penurunan = 0,6°C setiap 100 m." },
+          { title: "Hitung Total Penurunan Suhu", text: "ΔT = (1.500 / 100) × 0,6°C = 15 × 0,6°C = 9,0°C." },
+          { title: "Hitung Suhu Akhir", text: "Th = 26,5°C - 9,0°C = 17,5°C." }
+        ],
+        formulaOrRule: "Th = T0 - (h / 100) × 0,6°C",
+        distractorAnatomy: "Kesalahan umum siswa adalah lupa membagi ketinggian dengan 100 atau menggunakan rumus Braak (26,3°C) padahal soal sudah memberikan T0 spesifik (26,5°C).",
+        relevanceNote: "Perhitungan lapse rate adalah soal kuantitatif klasik yang selalu hadir di OSN-K dan OSN-P."
+      },
+      {
+        id: "gf-06", year: 2024, level: "OSN-MMT", topic: "Geomorfologi & Penggunaan Lahan", subtopic: "Erosi Diferensial (Bentang Alam Struktural)", type: "MCQ", relevancyTag: "Visual MMT", targetTimeSec: 65,
+        visualSvg: SVG_MESA,
+        question: "Perhatikan diagram evolusi bentang alam struktural berbatuan sedimen horizontal hasil erosi diferensial di atas. Urutan bentang alam tersebut dari ukuran puncak yang PALING SEMPIT hingga PALING LUAS adalah...",
+        options: {
+          A: "Plateau — Mesa — Butte — Pinnacle",
+          B: "Pinnacle — Butte — Mesa — Plateau",
+          C: "Butte — Pinnacle — Plateau — Mesa",
+          D: "Mesa — Butte — Pinnacle — Plateau",
+          E: "Pinnacle — Mesa — Butte — Plateau"
+        },
+        correctAnswer: "B",
+        tldr: "Urutan dari paling sempit ke paling luas adalah Pinnacle < Butte < Mesa < Plateau.",
+        steps: [
+          { title: "Prinsip Erosi Diferensial", text: "Lapisan batuan atas yang keras (caprock) melindungi batuan lunak di bawahnya, sehingga erosi berlangsung mundur dari sisi lereng (scarp retreat)." },
+          { title: "Penyusutan Progresif", text: "Dataran tinggi luas (Plateau) terpotong lembah sungai menjadi meja besar (Mesa), menyusut menjadi bukit terisolasi berlebar lebih kecil dari tingginya (Butte), hingga tersisa menara runcing (Pinnacle)." },
+          { title: "Cek Arah Urutan Soal", text: "Soal meminta dari PALING SEMPIT ke PALING LUAS, maka urutannya dibalik: Pinnacle → Butte → Mesa → Plateau." }
+        ],
+        formulaOrRule: "Ukuran Luas Puncak: Pinnacle < Butte < Mesa < Plateau",
+        distractorAnatomy: "Opsi A adalah jebakan paling sering bagi siswa yang terburu-buru karena urutannya terbalik (luas ke sempit).",
+        relevanceNote: "Soal autentik OSN-K 2024; selalu perhatikan arah urutan (terkecil ke terbesar vs terbesar ke terkecil)."
+      },
+      {
+        id: "gf-07", year: 2025, level: "OSN-K", topic: "Geomorfologi & Penggunaan Lahan", subtopic: "Siklus Wilson & Tektonik Lempeng", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 75,
+        question: "Dalam Siklus Wilson (evolusi pembukaan dan penutupan cekungan samudra), Laut Merah saat ini berada pada tahap Juvenile (pemekaran muda), Samudra Atlantik pada tahap Mature, dan Pegunungan Himalaya pada tahap Sutured. Alasan fisik mengapa kerak samudra selalu menunjam ke bawah kerak benua pada tahap Declining adalah...",
+        options: {
+          A: "Kerak samudra jauh lebih tebal daripada kerak benua",
+          B: "Kerak samudra tersusun atas batuan basaltik yang lebih tipis tetapi memiliki massa jenis (densitas) lebih tinggi (~3,0 g/cm³) dibanding kerak benua granitik (~2,7 g/cm³)",
+          C: "Kerak benua tidak memiliki gaya gravitasi",
+          D: "Kerak samudra selalu berusia lebih tua daripada inti bumi",
+          E: "Suhu air laut menekan kerak samudra hingga mencair sebelum tumbukan"
+        },
+        correctAnswer: "B",
+        tldr: "Kerak samudra bersifat basaltik (tipis namun padat/berat ~3,0 g/cm³) sehingga kalah apung dan menunjam di bawah kerak benua yang granitik (tebal namun ringan ~2,7 g/cm³).",
+        steps: [
+          { title: "Prinsip Isostasi & Gaya Apung", text: "Litosfer mengapung di atas astenosfer. Saat dua lempeng bertumbukan, lempeng dengan densitas lebih tinggi akan tenggelam." },
+          { title: "Perbedaan Mineralogi", text: "Kerak samudra kaya besi-magnesium (mafik/basaltik, ρ ≈ 3,0 g/cm³), sedangkan kerak benua kaya silika-aluminium (felsik/granitik, ρ ≈ 2,7 g/cm³)." },
+          { title: "Siklus Wilson", text: "Urutan siklus: Embryonic (Rift Afrika Timur) → Juvenile (Laut Merah) → Mature (Atlantik) → Declining (Pasifik) → Terminal (Mediterania) → Sutured (Himalaya)." }
+        ],
+        formulaOrRule: "ρ Kerak Samudra (Basaltik ≈ 3,0 g/cm³) > ρ Kerak Benua (Granitik ≈ 2,7 g/cm³)",
+        distractorAnatomy: "Opsi A keliru karena kerak benua (30–70 km) jauh lebih tebal dari kerak samudra (5–10 km).",
+        relevanceNote: "Siklus Wilson dan sifat fisik kerak bumi muncul berulang pada OSN-K 2023–2025."
+      },
+      {
+        id: "gf-08", year: 2025, level: "OSN-K", topic: "Geomorfologi & Penggunaan Lahan", subtopic: "Bentang Alam Karst (Solusional)", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 70,
+        question: "Di kawasan Karst Maros-Pangkep (Sulawesi Selatan) dan Gunungsewu (Jawa), ditemukan bukit-bukit batu gamping terjal berbentuk menara (tower karst / mogote) dan kerucut (kegelkarst) di atas dataran aluvial. Bentukan tersebut diklasifikasikan sebagai morfologi sisa (residual) yang terbentuk terutama melalui proses...",
+        options: {
+          A: "Abrasi gelombang pasang surut",
+          B: "Pelarutan kimiawi (karstifikasi) oleh air hujan yang mengandung asam karbonat (H2CO3) pada batuan karbonat (CaCO3)",
+          C: "Deflasi angin gurun pada batuan granit",
+          D: "Pendinginan lava basaltik secara cepat di udara terbuka",
+          E: "Pengikisan gletser lembah pada zaman es"
+        },
+        correctAnswer: "B",
+        tldr: "Mogote dan kerucut karst adalah morfologi sisa hasil pelarutan kimiawi (solusional) batu gamping CaCO3 oleh air hujan yang sedikit asam (H2CO3).",
+        steps: [
+          { title: "Reaksi Kimia Karstifikasi", text: "Air hujan menyerap CO2 dari atmosfer dan tanah membentuk asam karbonat lemah (H2CO3)." },
+          { title: "Pelarutan Selektif", text: "H2CO3 melarutkan CaCO3 menjadi Ca(HCO3)2 yang larut dalam air, terutama di sepanjang rekahan/kekar batuan." },
+          { title: "Pembentukan Morfologi Sisa", text: "Bagian yang lebih masif/tahan larut tertinggal sebagai bukit kerucut (kegelkarst) atau menara tegak (tower karst/mogote)." }
+        ],
+        formulaOrRule: "CaCO3 (Batu Gamping) + H2O + CO2 ⇌ Ca(HCO3)2 (Larut)",
+        distractorAnatomy: "Opsi A (marin), C (eolian), D (vulkanik), dan E (glasial) bukan agen pembentuk lanskap karst.",
+        relevanceNote: "Indonesia memiliki karst tropis kelas dunia; soal karstifikasi rutin muncul di OSN-K dan OSN-P."
+      },
+      {
+        id: "gf-09", year: 2026, level: "OSN-MMT", topic: "Geomorfologi & Penggunaan Lahan", subtopic: "Geomorfologi Pesisir & Refraksi Gelombang", type: "MCQ", relevancyTag: "Visual MMT", targetTimeSec: 70,
+        visualSvg: SVG_REFRACTION,
+        question: "Perhatikan diagram refraksi gelombang laut menuju pantai bertanjung dan berteluk di atas. Dalam jangka panjang, bagaimana proses refraksi gelombang tersebut mengubah bentuk garis pantai?",
+        options: {
+          A: "Tanjung mengalami sedimentasi cepat hingga memanjang ke laut, sedangkan teluk tererosi makin dalam",
+          B: "Energi gelombang terkonsentrasi mengerosi tanjung (membentuk sea cliff/sea arch) dan menyebar di teluk sehingga mengendapkan sedimen (pantai pasir), membuat garis pantai cenderung melurus",
+          C: "Gelombang tidak berubah arah karena kedalaman laut tidak memengaruhi kecepatan gelombang",
+          D: "Seluruh pantai berubah menjadi delta sungai secara serentak",
+          E: "Refraksi hanya terjadi di danau air tawar, bukan di pesisir samudra"
+        },
+        correctAnswer: "B",
+        tldr: "Refraksi memusatkan energi gelombang pada tanjung (erosi) dan menyebarkannya di teluk (sedimentasi), sehingga garis pantai lama-kelamaan melurus.",
+        steps: [
+          { title: "Gesekan Dasar Laut", text: "Saat gelombang mendekati pantai, bagian yang lebih dulu menyentuh perairan dangkal di depan tanjung mengalami perlambatan akibat gesekan dasar." },
+          { title: "Pembelokan Muka Gelombang (Refraksi)", text: "Bagian gelombang di depan teluk (lebih dalam) tetap melaju lebih cepat, sehingga muka gelombang membengkok mengikuti kontur garis pantai." },
+          { title: "Konvergensi & Divergensi Energi", text: "Sinar energi gelombang mengumpul di tanjung (erosi kuat) dan menyebar di teluk (energi lemah → pengendapan pasir)." }
+        ],
+        formulaOrRule: "Kecepatan Gelombang Dangkal: v = √(g × d)  →  Makin dangkal (d↓), gelombang makin lambat (v↓) → Refraksi",
+        distractorAnatomy: "Opsi A membalikkan efek erosi dan sedimentasi. Opsi C salah karena kedalaman (d) secara langsung menentukan kecepatan gelombang perairan dangkal.",
+        relevanceNote: "Diagram refraksi gelombang adalah materi visual favorit pada OSN-MMT dan iGeo."
+      },
+      {
+        id: "gf-10", year: 2023, level: "OSN-MMT", topic: "Geomorfologi & Penggunaan Lahan", subtopic: "Interpretasi Peta Kontur (Rule of V's)", type: "MCQ", relevancyTag: "Visual MMT", targetTimeSec: 60,
+        visualSvg: SVG_CONTOUR,
+        question: "Berdasarkan peta kontur lembah sungai di atas, ke manakah arah aliran sungai tersebut dan apa alasannya?",
+        options: {
+          A: "Dari Barat Daya ke Timur Laut, karena angka kontur mengecil ke arah Timur Laut",
+          B: "Dari Timur Laut ke Barat Daya, karena puncak huruf 'V' pada garis kontur yang memotong sungai menunjuk ke arah hulu (elevasi lebih tinggi: 200 m → 100 m)",
+          C: "Ke arah Utara, mengikuti arah panah utara peta",
+          D: "Air sungai tidak mengalir karena kontur tidak membentuk lingkaran tertutup",
+          E: "Dari Tenggara ke Barat Laut mengikuti kelengkungan kontur terluar"
+        },
+        correctAnswer: "B",
+        tldr: "Sungai mengalir dari Timur Laut (200 m) ke Barat Daya (100 m), sesuai aturan bahwa puncak huruf 'V' kontur selalu menunjuk ke hulu.",
+        steps: [
+          { title: "Hukum Gravitasi Aliran", text: "Air selalu mengalir dari elevasi tinggi ke elevasi rendah (200 m → 150 m → 100 m)." },
+          { title: "Aturan Huruf 'V' (Rule of V's)", text: "Karena erosi sungai menoreh lembah lebih dalam dari lereng sekitarnya, garis kontur berbelok ke arah hulu saat melintasi sungai membentuk huruf 'V'." }
+        ],
+        formulaOrRule: "Ujung lancip 'V' kontur → Menunjuk Hulu (Tinggi) | Aliran Sungai → Berlawanan arah ujung 'V' (Menuju Hilir)",
+        distractorAnatomy: "Opsi A keliru membaca label elevasi. Opsi C mencampuradukkan orientasi peta dengan arah aliran.",
+        relevanceNote: "Keterampilan dasar membaca peta topografi ini selalu diuji di OSN-K hingga Tes Lapangan Nasional."
+      },
+      {
+        id: "gf-11", year: 2022, level: "OSN-K", topic: "Geomorfologi & Penggunaan Lahan", subtopic: "Kartografi & Interval Kontur", type: "NUMERIC", relevancyTag: "Kuantitatif Wajib", targetTimeSec: 50,
+        question: "Sebuah peta topografi standar memiliki selisih ketinggian antar garis kontur (Contour Interval / CI) sebesar 50 meter. Berapakah angka penyebut skala peta tersebut? (Contoh: jika skala 1:50.000, ketik 50000)",
+        numericAnswer: 100000, tolerance: 0, unit: "(skala 1 : ...)",
+        tldr: "Penyebut skala peta tersebut adalah 100.000 (Skala 1:100.000).",
+        steps: [
+          { title: "Gunakan Rumus Standar CI", text: "CI = (1 / 2.000) × Penyebut Skala." },
+          { title: "Substitusi Nilai CI = 50 m", text: "50 = Penyebut Skala / 2.000 → Penyebut Skala = 50 × 2.000 = 100.000." }
+        ],
+        formulaOrRule: "CI = 1 / 2.000 × Penyebut Skala  ⇔  Penyebut Skala = CI × 2.000",
+        distractorAnatomy: "Kesalahan umum adalah membagi 2.000 dengan 50 (hasil 40) atau kurang menuliskan angka nol.",
+        relevanceNote: "Soal hitungan cepat OSN-K 2022 yang menjadi poin gratis jika hafal dan paham relasi skalanya."
+      },
+      {
+        id: "gf-12", year: 2024, level: "OSN-K", topic: "Kebencanaan & Manajemen Bencana", subtopic: "Pengurangan Risiko Bencana (PRB)", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 65,
+        question: "Pada kawasan permukiman padat yang sudah terlanjur berkembang di zona rawan gempa megathrust dan tsunami, strategi Pengurangan Risiko Bencana (PRB) yang paling realistis dan efektif berdasarkan persamaan Risiko Bencana adalah...",
+        options: {
+          A: "Menghentikan pergerakan lempeng tektonik agar faktor Bahaya (Hazard) menjadi nol",
+          B: "Menurunkan Kerentanan (Vulnerability) melalui retrofitting bangunan tahan gempa dan meningkatkan Kapasitas (Capacity) lewat jalur evakuasi serta sistem peringatan dini",
+          C: "Membiarkan masyarakat beradaptasi sendiri tanpa tata ruang dan edukasi",
+          D: "Menambah kepadatan penduduk di garis pantai agar bantuan lebih cepat datang",
+          E: "Menghapus peta rawan bencana agar harga properti tetap stabil"
+        },
+        correctAnswer: "B",
+        tldr: "Karena bahaya tektonik (H) tidak dapat dihilangkan, PRB difokuskan pada penurunan Kerentanan (V) dan peningkatan Kapasitas (C).",
+        steps: [
+          { title: "Bedah Persamaan Risiko", text: "Risiko (R) = (Hazard × Vulnerability) / Capacity." },
+          { title: "Batas Intervensi Manusia", text: "Manusia tidak mampu menghentikan gempa bumi (H konstan). Maka R hanya bisa ditekan dengan memperkecil pembilang (V) dan memperbesar penyebut (C)." },
+          { title: "Aplikasi Nyata", text: "V diturunkan lewat perkuatan struktur bangunan (building code), sementara C dinaikkan lewat simulasi evakuasi dan InaTEWS." }
+        ],
+        formulaOrRule: "Risiko (R) = (Bahaya [H] × Kerentanan [V]) / Kapasitas [C]",
+        distractorAnatomy: "Opsi A mustahil secara geofisika. Opsi D justru memperbesar keterpaparan (Exposure) dan risiko korban jiwa.",
+        relevanceNote: "Konsep PRB muncul konsisten di OSN-K 2022 dan 2024."
+      },
+      {
+        id: "gf-13", year: 2024, level: "OSN-K", topic: "Kebencanaan & Manajemen Bencana", subtopic: "Bencana Majemuk (Banjir Rob Pantura)", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 70,
+        question: "Kota-kota di Pesisir Utara Jawa (seperti Semarang, Pekalongan, dan Jakarta Utara) mengalami eskalasi banjir rob yang jauh lebih cepat dibandingkan rata-rata kenaikan muka air laut global (~3–4 mm/tahun). Faktor antropogenik lokal yang paling dominan memperparah fenomena ini adalah...",
+        options: {
+          A: "Pengangkatan tektonik (uplift) kerak benua di Pulau Jawa",
+          B: "Amblesan tanah (land subsidence) yang masif akibat ekstraksi air tanah dalam berlebih dan beban bangunan di atas sedimen aluvial muda",
+          C: "Penurunan curah hujan tahunan secara permanen di Laut Jawa",
+          D: "Penanaman hutan mangrove di seluruh garis pantai utara",
+          E: "Meningkatnya salinitas air sungai di hulu pegunungan"
+        },
+        correctAnswer: "B",
+        tldr: "Eskalasi banjir rob Pantura terutama dipicu oleh amblesan tanah (land subsidence) hingga 5–15 cm/tahun akibat penyedotan air tanah berlebih di atas endapan aluvial lunak.",
+        steps: [
+          { title: "Bandingkan Skala Laju", text: "Kenaikan muka laut global hanya ~3–4 mm/tahun, sedangkan amblesan tanah di Pantura mencapai 50–150 mm/tahun (10–30 kali lebih cepat)." },
+          { title: "Mekanisme Kompaksi Akuifer", text: "Penyedotan air tanah dalam menurunkan tekanan pori air, sehingga lapisan lempung/aluvial muda terkompaksi secara permanen (tanah turun)." },
+          { title: "Bencana Majemuk (Compound Hazard)", text: "Tanah yang turun di bawah muka air laut bertemu pasang purnama (rob) dan banjir kiriman dari darat." }
+        ],
+        formulaOrRule: "Kenaikan Muka Laut Relatif = Kenaikan Muka Laut Global + Laju Amblesan Tanah (Land Subsidence)",
+        distractorAnatomy: "Opsi A (uplift) justru menaikkan daratan. Opsi D (mangrove) justru meredam energi gelombang/rob.",
+        relevanceNote: "Bencana majemuk (compound hazard) pesisir utara Jawa adalah studi kasus favorit OSN 2024–2026."
+      },
+      {
+        id: "gf-14", year: 2026, level: "OSN-K", topic: "Kebencanaan & Manajemen Bencana", subtopic: "Banjir Bandang (Flash Flood)", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 70,
+        question: "Kombinasi karakteristik geomorfologi Daerah Aliran Sungai (DAS) manakah yang menghasilkan waktu puncak debit (time to peak) paling singkat dan risiko banjir bandang (flash flood) paling tinggi saat hujan ekstrem?",
+        options: {
+          A: "DAS memanjang, lereng sangat landai, tanah berpasir porositas tinggi, dan hutan lebat",
+          B: "DAS berbentuk bulat/kipas, lereng hulu sangat curam, batuan dasar kedap air, dan tutupan vegetasi minim",
+          C: "DAS yang seluruhnya berada di dataran karst berpori tinggi",
+          D: "DAS dengan banyak danau alami dan rawa penampung air di bagian tengah",
+          E: "DAS berlereng datar dengan sistem sungai berkelok-kelok (meander) sangat lebar"
+        },
+        correctAnswer: "B",
+        tldr: "DAS bulat/kipas berlereng curam, kedap air, dan minim vegetasi memusatkan limpasan permukaan secara serentak ke hilir dalam waktu sangat singkat.",
+        steps: [
+          { title: "Geometri DAS Bulat", text: "Pada DAS bulat, jarak dari berbagai anak sungai ke titik keluaran (outlet) hampir sama, sehingga gelombang air tiba secara bersamaan." },
+          { title: "Lereng Curam & Kedap Air", text: "Gradien tinggi mempercepat aliran, sedangkan batuan kedap air dan minimnya vegetasi menekan infiltrasi sehingga hampir seluruh hujan menjadi limpasan permukaan (surface runoff)." }
+        ],
+        formulaOrRule: "Runoff Tinggi + Waktu Konsentrasi Singkat → Hidrograf Curam → Banjir Bandang",
+        distractorAnatomy: "Opsi A, C, D, dan E semuanya memperlambat aliran atau meningkatkan resapan/tampungan air.",
+        relevanceNote: "Analisis hidrograf & bentuk DAS sering diujikan untuk menguji pemahaman lintas hidrologi-kebencanaan."
+      },
+      {
+        id: "gf-15", year: 2024, level: "OSN-P", topic: "Sumber Daya & Manajemen Sumber Daya", subtopic: "Perhitungan Energi Hidro Terapan", type: "NUMERIC", relevancyTag: "Kuantitatif Wajib", targetTimeSec: 90,
+        question: "Indonesia memiliki potensi energi hidro sebesar 75.000 MW, namun baru dimanfaatkan 10%-nya untuk melistriki 30 juta penduduk (asumsi 4 jiwa per rumah tangga/KK). Jika faktor daya (power factor) jaringan listrik adalah 0,769, berapakah daya terpasang maksimal (dalam satuan VA) per rumah tangga? (Bulatkan ke bilangan bulat terdekat)",
+        numericAnswer: 1300, tolerance: 5, unit: "VA",
+        tldr: "Daya terpasang maksimal per rumah tangga adalah sekitar 1.300 VA.",
+        steps: [
+          { title: "Hitung Daya Aktif Terpakai", text: "10% × 75.000 MW = 7.500 MW = 7.500.000.000 Watt." },
+          { title: "Hitung Jumlah Rumah Tangga (KK)", text: "30.000.000 jiwa / 4 jiwa per KK = 7.500.000 KK." },
+          { title: "Hitung Watt per KK", text: "7.500.000.000 W / 7.500.000 KK = 1.000 Watt/KK." },
+          { title: "Konversi Watt ke VA (Daya Nyata)", text: "VA = Watt / Power Factor = 1.000 / 0,769 ≈ 1.300,39 VA ≈ 1.300 VA." }
+        ],
+        formulaOrRule: "Daya Aktif (W) = Daya Nyata (VA) × Power Factor (cos φ)  ⇔  VA = W / pf",
+        distractorAnatomy: "Kesalahan tersering adalah berhenti di angka 1.000 (lupa mengonversi Watt ke VA) atau mengalikan dengan 0,769 alih-alih membaginya.",
+        relevanceNote: "Soal hitungan terapan autentik OSN-P 2024 yang menguji ketelitian konversi satuan energi."
+      },
+      {
+        id: "gf-16", year: 2022, level: "OSN-K", topic: "Sumber Daya & Manajemen Sumber Daya", subtopic: "Batu Bara & Geotermal Indonesia", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 70,
+        question: "Konsumsi listrik berbasis PLTU batu bara yang terpusat di Pulau Jawa memiliki keterkaitan spasial langsung dengan kerusakan lingkungan di Kalimantan (seperti lubang tambang dan deforestasi). Sementara itu, Indonesia berupaya beralih ke energi panas bumi (geotermal) yang secara geologis paling ekonomis dikembangkan pada zona...",
+        options: {
+          A: "Cekungan sedimen purba yang stabil secara tektonik seperti tengah Kalimantan",
+          B: "Zona busur vulkanik aktif (subduksi) yang memiliki sumber panas magma dangkal, batuan reservoir permeabel, dan pasokan air hujan (meteorik)",
+          C: "Dataran rendah aluvial pantai yang datar tanpa aktivitas magma",
+          D: "Dasar palung laut terdalam di Samudra Hindia",
+          E: "Wilayah gurun kering tanpa curah hujan tahunan"
+        },
+        correctAnswer: "B",
+        tldr: "Sistem geotermal hidrotermal ekonomis mensyaratkan tiga unsur: sumber panas (magma zona vulkanik), batuan reservoir permeabel, dan air meteorik (hujan).",
+        steps: [
+          { title: "Keterkaitan Spasial Energi (Telecoupling)", text: "Permintaan energi di Jawa mendorong ekspansi tambang terbuka batu bara di Kalimantan/Sumatra." },
+          { title: "Syarat Fisik Geotermal", text: "Panas bumi memanfaatkan uap air bertekanan dari reservoir bawah tanah yang dipanaskan intrusi magma di sepanjang Ring of Fire (Sumatra, Jawa, Bali-Nusra, Sulawesi Utara)." }
+        ],
+        formulaOrRule: "Sistem Geotermal = Sumber Panas (Magma) + Reservoir Permeabel + Batuan Penudung (Caprock) + Air Meteorik",
+        distractorAnatomy: "Opsi A (Kalimantan) stabil secara tektonik sehingga kaya batu bara, tetapi minim potensi panas bumi vulkanik.",
+        relevanceNote: "Transisi energi dan distribusi spasial SDA Indonesia adalah topik langganan OSN 2022–2026."
+      },
+      {
+        id: "gf-17", year: 2026, level: "OSN-K", topic: "Geografi Lingkungan & Pembangunan Berkelanjutan", subtopic: "Planetary Boundaries & Ecological Deficit", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 75,
+        question: "Dalam kerangka Planetary Boundaries (Stockholm Resilience Centre), dua batas sistem bumi yang telah terlampaui jauh melampaui zona berisiko tinggi (high risk) adalah hilangnya integritas biosfer (keanekaragaman hayati) dan siklus biogeokimia (Nitrogen-Fosfor). Sementara itu, suatu negara dikatakan mengalami 'Ecological Deficit' apabila...",
+        options: {
+          A: "Biokapasitas wilayahnya lebih besar daripada Jejak Ekologis (Ecological Footprint) penduduknya",
+          B: "Jejak Ekologis (Ecological Footprint) konsumsi penduduknya melampaui Biokapasitas lahan/laut produktif yang dimilikinya",
+          C: "Jumlah penduduknya kurang dari 1 juta jiwa",
+          D: "Negara tersebut tidak memiliki industri manufaktur berat",
+          E: "Emisi karbonnya bernilai negatif (net-zero)"
+        },
+        correctAnswer: "B",
+        tldr: "Ecological Deficit terjadi saat Ecological Footprint (permintaan sumber daya) melebihi Biokapasitas (kemampuan regenerasi ekosistem lokal).",
+        steps: [
+          { title: "Definisi Ecological Footprint", text: "Luas lahan dan perairan produktif yang dibutuhkan untuk memproduksi barang konsumsi dan menyerap limbah/emisi suatu populasi." },
+          { title: "Definisi Biokapasitas", text: "Kapasitas ekosistem lokal untuk memproduksi sumber daya hayati dan menyerap karbon." },
+          { title: "Neraca Ekologis", text: "Jika Footprint > Biokapasitas, terjadi defisit ekologis yang ditutup dengan mengimpor sumber daya dari negara lain atau mengeksploitasi alam melampaui daya pulihnya." }
+        ],
+        formulaOrRule: "Ecological Deficit ⇔ Ecological Footprint > Biokapasitas",
+        distractorAnatomy: "Opsi A adalah definisi Ecological Reserve (surplus ekologis).",
+        relevanceNote: "Planetary Boundaries dan Ecological Footprint menjadi konsep inti Geografi Lingkungan pada OSN 2024–2026."
+      },
+      {
+        id: "gf-18", year: 2025, level: "OSN-K", topic: "Geografi Lingkungan & Pembangunan Berkelanjutan", subtopic: "Habitat Range Shift & Gas Rumah Kaca", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 70,
+        question: "Akibat pemanasan global, banyak spesies tumbuhan dan satwa pegunungan mengalami 'Habitat Range Shift' (pergeseran sebaran) ke arah lintang lebih tinggi atau elevasi lebih tinggi. Terkait gas rumah kaca pemicu pemanasan tersebut, mengapa Metana (CH4) mendapat perhatian khusus untuk mitigasi jangka pendek (20 tahun)?",
+        options: {
+          A: "Karena CH4 bertahan ribuan tahun di atmosfer lebih lama dari CO2",
+          B: "Karena meskipun masa tinggalnya lebih singkat (~12 tahun), potensi pemanasan global (GWP) CH4 jauh lebih kuat (sekitar 80x CO2 dalam 20 tahun) dalam menyerap radiasi inframerah",
+          C: "Karena CH4 hanya berasal dari letusan gunung api bawah laut",
+          D: "Karena CH4 menghancurkan lapisan ozon stratosfer secara langsung",
+          E: "Karena konsentrasi CH4 di atmosfer lebih tinggi daripada Nitrogen (N2)"
+        },
+        correctAnswer: "B",
+        tldr: "CH4 memiliki Global Warming Potential (GWP) jauh lebih tinggi dari CO2 dalam jangka pendek (~80x dalam 20 tahun), sehingga pengurangannya cepat mengerem laju pemanasan.",
+        steps: [
+          { title: "Efisiensi Penyerapan Inframerah", text: "Struktur molekul CH4 menyerap radiasi inframerah gelombang panjang jauh lebih efektif per molekul dibanding CO2." },
+          { title: "Masa Tinggal Singkat", text: "CH4 teroksidasi di atmosfer dalam ~12 tahun (CO2 bertahan ratusan tahun), sehingga pemangkasan emisi CH4 (dari peternakan, sawah, tambang, sampah) memberi efek pendinginan cepat." }
+        ],
+        formulaOrRule: "GWP CH4 (20 tahun) ≈ 80–84 × CO2 | Habitat Shift → Menuju Kutub / Elevasi Lebih Tinggi",
+        distractorAnatomy: "Opsi A terbalik (CO2 bertahan jauh lebih lama). Opsi D adalah sifat CFC/Halon, bukan CH4.",
+        relevanceNote: "Biogeografi perubahan iklim (range shift) dan fisika GRK muncul pada OSN-K 2025."
+      },
+      {
+        id: "gf-19", year: 2024, level: "OSN-K", topic: "Geografi Pertanian & Permasalahan Pangan", subtopic: "Teori Von Thünen & Revolusi Hijau", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 70,
+        question: "Dalam model lokasi pertanian Von Thünen, komoditas susu segar dan sayuran selalu menempati cincin paling dekat dengan kota pusat pasar. Asumsi dasar model klasik ini yang paling menentukan pola cincin konsentris tersebut adalah...",
+        options: {
+          A: "Kesuburan tanah di pinggiran kota selalu lebih tinggi daripada di desa",
+          B: "Lahan bersifat isotropik (seragam), terdapat satu pasar terpusat, dan biaya transportasi sebanding dengan jarak serta tingkat kerentanan rusak (perishability) komoditas",
+          C: "Semua petani menggunakan transportasi pesawat kargo berpendingin",
+          D: "Pemerintah mewajibkan peternakan sapi potong berada di tengah kota",
+          E: "Biaya transportasi dianggap nol untuk seluruh hasil pertanian"
+        },
+        correctAnswer: "B",
+        tldr: "Von Thünen mengasumsikan lahan isotropik dan satu pasar pusat, sehingga komoditas mudah rusak berbiaya angkut tinggi membayar sewa lahan (bid-rent) tertinggi dekat pasar.",
+        steps: [
+          { title: "Asumsi Isolated State", text: "Tanah datar dengan kesuburan seragam (isotropik), tanpa hambatan topografi, dan hanya ada satu kota pasar." },
+          { title: "Kurva Bid-Rent", text: "Sewa lokasi R = Y(p - c) - Yfm. Susu/sayuran punya biaya angkut per km (f) sangat tinggi agar tidak busuk, sehingga hanya menguntungkan di cincin terdekat." }
+        ],
+        formulaOrRule: "R = Y(p - c) - Yfm  (R = Sewa Lahan, f = Biaya Angkut, m = Jarak ke Pasar)",
+        distractorAnatomy: "Opsi A melanggar asumsi tanah isotropik. Opsi E menghilangkan mekanisme cincin Von Thünen itu sendiri.",
+        relevanceNote: "Teori Von Thünen muncul berulang di OSN-K 2022–2024, sering dimodifikasi dengan adanya sungai/jalan raya."
+      },
+      {
+        id: "gf-20", year: 2023, level: "OSN-K", topic: "Geografi Pertanian & Permasalahan Pangan", subtopic: "Biogeografi Sawit & Kedaulatan Pangan", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 65,
+        question: "Meskipun Indonesia dan Malaysia menguasai lebih dari 80% produksi minyak kelapa sawit (Elaeis guineensis) dunia, wilayah asal biogeografi alami tanaman kelapa sawit sebenarnya adalah...",
+        options: {
+          A: "Lembah Sungai Amazon, Amerika Selatan",
+          B: "Wilayah Tropis Afrika Barat (Teluk Guinea)",
+          C: "Kepulauan Maluku, Indonesia Timur",
+          D: "Dataran Tinggi Etiopia, Afrika Timur",
+          E: "Pesisir Mediterania, Eropa Selatan"
+        },
+        correctAnswer: "B",
+        tldr: "Kelapa sawit (Elaeis guineensis) berasal dari Afrika Barat (Teluk Guinea) dan dibawa ke Hindia Belanda (Kebun Raya Bogor) pada abad ke-19.",
+        steps: [
+          { title: "Petunjuk Nama Ilmiah", text: "Epitet spesies 'guineensis' merujuk langsung pada wilayah Teluk Guinea di Afrika Barat." },
+          { title: "Difusi Relokasi Kolonial", text: "Pada 1848, empat bibit sawit ditanam di Kebun Raya Bogor lalu dikembangkan secara komersial di Deli, Sumatra Utara karena kesamaan iklim tropis basah (Af)." }
+        ],
+        formulaOrRule: "Sawit = Afrika Barat | Karet = Amazon | Kopi Arabika = Etiopia | Cengkih & Pala = Maluku",
+        distractorAnatomy: "Opsi A adalah asal karet (Hevea brasiliensis) dan kakao. Opsi D adalah asal kopi Arabika.",
+        relevanceNote: "Asal biogeografi komoditas global adalah soal klasik OSN-K 2023 yang sering muncul bersama isu ketahanan pangan."
+      },
+      {
+        id: "gf-21", year: 2026, level: "OSN-P", topic: "Kependudukan & Dinamika Penduduk", subtopic: "Doubling Time (Rule of 70)", type: "NUMERIC", relevancyTag: "Kuantitatif Wajib", targetTimeSec: 50,
+        question: "Suatu negara berkembang memiliki laju pertumbuhan penduduk eksponensial konstan sebesar 1,75% per tahun. Dengan menggunakan pendekatan 'Rule of 70', dalam berapa tahunkah jumlah penduduk negara tersebut akan berlipat ganda (Doubling Time)?",
+        numericAnswer: 40, tolerance: 0.5, unit: "tahun",
+        tldr: "Jumlah penduduk akan berlipat ganda dalam waktu 40 tahun.",
+        steps: [
+          { title: "Gunakan Rumus Rule of 70", text: "Doubling Time (DT) ≈ 70 / r, di mana r adalah persentase pertumbuhan tahunan (tanpa diubah ke desimal)." },
+          { title: "Hitung Nilai DT", text: "DT = 70 / 1,75 = 40 tahun." }
+        ],
+        formulaOrRule: "Doubling Time (DT) ≈ 70 / r (%)   [berasal dari ln(2) ≈ 0,693]",
+        distractorAnatomy: "Kesalahan umum adalah memasukkan r = 0,0175 sehingga hasil menjadi 4.000 tahun.",
+        relevanceNote: "Perhitungan demografi (Doubling Time & Dependency Ratio) sangat rutin muncul di OSN-K dan OSN-P."
+      },
+      {
+        id: "gf-22", year: 2025, level: "OSN-MMT", topic: "Kependudukan & Dinamika Penduduk", subtopic: "Model Transisi Demografi (DTM)", type: "MCQ", relevancyTag: "Visual MMT", targetTimeSec: 65,
+        visualSvg: SVG_DTM,
+        question: "Perhatikan grafik Model Transisi Demografi (DTM) di atas. Negara seperti Jepang dan Korea Selatan saat ini berada pada Tahap 5. Dampak demografis-ekonomi utama yang terjadi pada Tahap 5 adalah...",
+        options: {
+          A: "Ledakan penduduk akibat angka kelahiran (CBR) sangat tinggi dan kematian (CDR) anjlok",
+          B: "Penurunan penduduk alami (CBR < CDR), penuaan penduduk (aging population), dan lonjakan rasio ketergantungan lansia",
+          C: "Bonus demografi puncak dengan dominasi penduduk usia 15–29 tahun",
+          D: "Tingginya angka kematian bayi akibat minimnya sanitasi modern",
+          E: "Piramida penduduk berbentuk ekspansif dengan alas sangat lebar"
+        },
+        correctAnswer: "B",
+        tldr: "Pada Tahap 5, CBR turun di bawah CDR sehingga terjadi penurunan populasi alami (natural decrease) dan beban ketergantungan lansia meningkat tajam.",
+        steps: [
+          { title: "Baca Perpotongan Kurva Tahap 5", text: "Pada area merah (Tahap 5), kurva CBR (hijau) berada di bawah kurva CDR (merah)." },
+          { title: "Implikasi Struktur Umur", text: "TFR di bawah 2,1 secara berkepanjangan menyusutkan angkatan kerja muda, sementara harapan hidup tinggi memperbesar proporsi lansia (>65 tahun)." }
+        ],
+        formulaOrRule: "Tahap 2 = Ledakan Penduduk | Tahap 3–4 Awal = Bonus Demografi | Tahap 5 = Aging & Natural Decrease (CBR < CDR)",
+        distractorAnatomy: "Opsi A & E adalah ciri Tahap 2. Opsi C (Bonus Demografi) terjadi pada transisi Tahap 3 menuju 4.",
+        relevanceNote: "Analisis kurva DTM dan piramida penduduk hampir pasti keluar setiap tahun di OSN."
+      },
+      {
+        id: "gf-23", year: 2026, level: "OSN-K", topic: "Kependudukan & Dinamika Penduduk", subtopic: "Kepadatan Agraris vs Fisiografis", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 70,
+        question: "Mesir memiliki kepadatan penduduk aritmetik yang relatif rendah (~105 jiwa/km²), namun kepadatan penduduk FISIOGRAFIS-nya sangat ekstrem (>3.000 jiwa/km²). Perbedaan mendasar antara kepadatan fisiografis dan kepadatan agraris adalah...",
+        options: {
+          A: "Kepadatan fisiografis membagi TOTAL penduduk dengan luas lahan pertanian (arable land), sedangkan kepadatan agraris hanya membagi jumlah PETANI dengan luas lahan pertanian",
+          B: "Kepadatan fisiografis membagi total penduduk dengan luas total wilayah termasuk gurun",
+          C: "Kepadatan agraris selalu lebih tinggi nilainya daripada kepadatan fisiografis",
+          D: "Kepadatan fisiografis hanya menghitung penduduk yang tinggal di pegunungan",
+          E: "Keduanya menggunakan rumus yang persis sama"
+        },
+        correctAnswer: "A",
+        tldr: "Kepadatan fisiografis = Total Penduduk / Lahan Pertanian (mengukur tekanan pangan), sedangkan kepadatan agraris = Jumlah Petani / Lahan Pertanian (mengukur efisiensi/mekanisasi).",
+        steps: [
+          { title: "Mengapa Aritmetik Menipu?", text: "95% wilayah Mesir adalah gurun tandus; penduduk menumpuk di Lembah Sungai Nil yang sempit." },
+          { title: "Fisiografis vs Agraris", text: "Fisiografis memakai pembilang 'Total Penduduk' untuk melihat seberapa berat beban lahan pertanian memberi makan seluruh negara. Agraris memakai 'Jumlah Petani' untuk melihat tingkat mekanisasi." }
+        ],
+        formulaOrRule: "Fisiografis = Total Penduduk / Lahan Pertanian  |  Agraris = Jumlah Petani / Lahan Pertanian",
+        distractorAnatomy: "Opsi B adalah definisi kepadatan aritmetik. Opsi C salah secara matematis karena Jumlah Petani ≤ Total Penduduk.",
+        relevanceNote: "Pembedaan tiga jenis kepadatan penduduk ini sering diujikan dengan studi kasus Mesir, Jepang, atau Belanda."
+      },
+      {
+        id: "gf-24", year: 2024, level: "OSN-K", topic: "Geografi Kota & Perencanaan Kota", subtopic: "Gentrifikasi & Urban Sprawl", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 65,
+        question: "Peremajaan kawasan permukiman tua berpenghasilan rendah di dekat pusat kota (inner city) menjadi distrik komersial modern dan apartemen mewah yang memicu lonjakan pajak properti serta tergusurnya warga asli disebut...",
+        options: {
+          A: "Suburbanisasi",
+          B: "Gentrifikasi (Gentrification)",
+          C: "Kontra-urbanisasi",
+          D: "Urban Sprawl",
+          E: "Aglomerasi Industri Berat"
+        },
+        correctAnswer: "B",
+        tldr: "Gentrifikasi adalah revitalisasi kawasan kota kelas pekerja oleh modal/kelas menengah-atas yang memicu pemindahan (displacement) penduduk asli.",
+        steps: [
+          { title: "Teori Rent Gap", text: "Pengembang melihat celah besar antara nilai sewa aktual (bangunan tua) dan nilai sewa potensial (lokasi strategis dekat CBD)." },
+          { title: "Dampak Sosial-Spasial", text: "Investasi masuk memperbaiki fisik kawasan, namun biaya hidup dan PBB melonjak sehingga warga berpenghasilan rendah terpaksa pindah ke pinggiran." }
+        ],
+        formulaOrRule: "Gentrifikasi = Revitalisasi Inner City + Kenaikan Sewa/Pajak + Displacement Warga Asli",
+        distractorAnatomy: "Opsi A (Suburbanisasi) dan D (Urban Sprawl) adalah perluasan fisik kota secara melebar dan berkepadatan rendah ke pinggiran.",
+        relevanceNote: "Gentrifikasi dan Urban Sprawl adalah konsep wajib Geografi Kota OSN 2024–2026."
+      },
+      {
+        id: "gf-25", year: 2024, level: "OSN-K", topic: "Geografi Kota & Perencanaan Kota", subtopic: "Transportasi Publik (BRT vs MRT) & TOD", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 75,
+        question: "Sebuah kota menengah di Indonesia merencanakan koridor angkutan umum massal pada kawasan dengan kepadatan penduduk sekitar 1.000 jiwa/km². Berdasarkan rasio biaya konstruksi terhadap kapasitas penumpang, moda transportasi publik yang paling rasional dipilih pada tahap awal adalah...",
+        options: {
+          A: "Kereta bawah tanah (Subway/MRT Heavy Rail) berkapasitas 60.000 penumpang/jam",
+          B: "Bus Rapid Transit (BRT) dengan lajur khusus, karena biaya investasinya jauh lebih rendah namun cukup memadai untuk kepadatan koridor menengah",
+          C: "Kereta cepat antarbenua (Maglev)",
+          D: "Pelebaran jalan tol 12 lajur tanpa angkutan umum",
+          E: "Transportasi helikopter komuter harian"
+        },
+        correctAnswer: "B",
+        tldr: "Pada kepadatan ~1.000 jiwa/km², BRT paling rasional secara ekonomi-spasial karena biaya konstruksinya sepersepuluh MRT namun efektif melayani permintaan koridor.",
+        steps: [
+          { title: "Prinsip Ambang Kepadatan Transit", text: "MRT/Heavy Rail memerlukan kepadatan koridor sangat tinggi (>10.000 jiwa/km²) agar biaya pembangunan dan operasionalnya layak secara finansial." },
+          { title: "Fleksibilitas BRT & TOD", text: "BRT (seperti TransJakarta) dapat dibangun cepat dengan biaya jauh lebih murah sambil menumbuhkan kepadatan kawasan melalui Transit-Oriented Development (TOD)." }
+        ],
+        formulaOrRule: "Kepadatan Rendah–Menengah → BRT | Kepadatan Sangat Tinggi (>10.000 jiwa/km²) → LRT / MRT Heavy Rail",
+        distractorAnatomy: "Opsi A akan memicu defisit subsidi ekstrem karena jumlah penumpang tidak menutup biaya modal MRT. Opsi D justru memicu kemacetan baru (induced demand).",
+        relevanceNote: "Soal autentik OSN-K 2024 mengenai perencanaan transportasi kota berkelanjutan."
+      },
+      {
+        id: "gf-26", year: 2023, level: "OSN-K", topic: "Geografi Pembangunan & Teori Keruangan", subtopic: "Peta Kadaster & GNSS Galileo", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 60,
+        question: "Untuk keperluan sertifikasi hak milik dan kepastian hukum batas persil tanah di perkotaan, Badan Pertanahan menggunakan peta berskala sangat besar (1:100 hingga 1:5.000) yang disebut Peta Kadaster. Dalam pemetaan presisi modern, sistem navigasi satelit global (GNSS) yang dikembangkan secara independen oleh Uni Eropa adalah...",
+        options: {
+          A: "GLONASS",
+          B: "Galileo",
+          C: "BeiDou",
+          D: "NAVSTAR GPS",
+          E: "QZSS"
+        },
+        correctAnswer: "B",
+        tldr: "Galileo adalah sistem navigasi satelit global (GNSS) milik Uni Eropa.",
+        steps: [
+          { title: "Klasifikasi Skala Peta", text: "Peta Kadaster (1:100 – 1:5.000) digunakan untuk detail sangat tinggi seperti batas tanah dan rencana teknik." },
+          { title: "Peta Geopolitik GNSS Dunia", text: "GPS = Amerika Serikat, GLONASS = Rusia, Galileo = Uni Eropa, BeiDou = Tiongkok, NavIC = India, QZSS = Jepang." }
+        ],
+        formulaOrRule: "GPS (AS) | GLONASS (Rusia) | Galileo (Uni Eropa) | BeiDou (Tiongkok)",
+        distractorAnatomy: "Opsi A milik Rusia, C milik Tiongkok, D milik AS, dan E adalah sistem regional Jepang.",
+        relevanceNote: "Soal autentik OSN-K 2023 tentang penginderaan jauh, GNSS, dan klasifikasi peta."
+      },
+      {
+        id: "gf-27", year: 2024, level: "OSN-K", topic: "Geografi Pembangunan & Teori Keruangan", subtopic: "Central Place Theory & Growth Pole", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 70,
+        question: "Dalam Teori Tempat Sentral (Walter Christaller), mengapa layanan rumah sakit spesialis bedah jantung hanya terdapat di kota metropolitan (orde tinggi), sedangkan minimarket tersebar merata hingga ke tingkat kecamatan?",
+        options: {
+          A: "Rumah sakit spesialis memiliki Threshold (ambang penduduk pendukung) yang sangat tinggi dan Range (jangkauan jarak konsumen) yang luas",
+          B: "Rumah sakit spesialis memiliki Threshold sangat rendah dan Range sangat pendek",
+          C: "Minimarket membutuhkan jutaan penduduk pendukung agar tidak rugi",
+          D: "Teori Christaller mengasumsikan semua layanan hanya boleh ada di ibu kota negara",
+          E: "Biaya transportasi tidak memengaruhi perilaku konsumen dalam teori Christaller"
+        },
+        correctAnswer: "A",
+        tldr: "Layanan orde tinggi membutuhkan jumlah penduduk pendukung minimal (Threshold) yang besar dan konsumen rela menempuh jarak jauh (Range luas).",
+        steps: [
+          { title: "Threshold (Ambang Penduduk)", text: "Jumlah minimum konsumen agar penyedia jasa layak secara ekonomi. Kasus bedah jantung relatif jarang, sehingga butuh populasi kota besar." },
+          { title: "Range (Jangkauan)", text: "Jarak maksimum yang bersedia ditempuh konsumen. Untuk layanan vital dan langka, pasien rela bepergian lintas provinsi." }
+        ],
+        formulaOrRule: "Orde Tinggi = Threshold Tinggi + Range Luas  |  Orde Rendah = Threshold Rendah + Range Pendek",
+        distractorAnatomy: "Opsi B adalah ciri barang/jasa orde rendah (warung, SD, minimarket).",
+        relevanceNote: "Teori keruangan (Christaller, Perroux Growth Pole, Weber) selalu hadir di setiap edisi OSN."
+      },
+      {
+        id: "gf-28", year: 2024, level: "OSN-K", topic: "Pariwisata & Manajemen Pariwisata", subtopic: "Model TALC Richard Butler & Overtourism", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 70,
+        question: "Sebuah destinasi wisata pulau populer mengalami kemacetan parah, krisis air bersih, kerusakan terumbu karang, serta penolakan dari warga lokal akibat kunjungan melampaui daya dukung (overtourism). Dalam model Tourism Area Life Cycle (TALC) Richard Butler, kondisi ini menandakan destinasi telah memasuki fase...",
+        options: {
+          A: "Exploration (Eksplorasi)",
+          B: "Involvement (Keterlibatan)",
+          C: "Stagnation (Stagnasi) yang berisiko jatuh ke Decline tanpa intervensi Rejuvenation",
+          D: "Development Awal",
+          E: "Pra-Pariwisata"
+        },
+        correctAnswer: "C",
+        tldr: "Ketika kunjungan melampaui daya dukung ekologis-sosial dan memicu overtourism, destinasi berada di fase Stagnation yang rawan berlanjut ke Decline.",
+        steps: [
+          { title: "Tahapan Kurva TALC", text: "Exploration → Involvement → Development → Consolidation → Stagnation." },
+          { title: "Titik Kritis Stagnasi", text: "Jumlah wisatawan mencapai puncak tetapi kualitas lingkungan dan citra destinasi merosot. Pengelola harus melakukan inovasi berkelanjutan (Rejuvenation) agar tidak jatuh ke fase Decline." }
+        ],
+        formulaOrRule: "TALC: Exploration → Involvement → Development → Consolidation → Stagnation → (Rejuvenation / Decline)",
+        distractorAnatomy: "Opsi A (Exploration) dicirikan oleh sedikit wisatawan petualang dan belum ada fasilitas komersial.",
+        relevanceNote: "Model TALC Butler dan isu overtourism (seperti Bali Selatan/Venesia) sangat sering diuji di OSN 2023–2026."
+      },
+      {
+        id: "gf-29", year: 2024, level: "OSN-K", topic: "Geografi Ekonomi & Globalisasi", subtopic: "Footloose Industry & Sektor Quinary", type: "MCQ", relevancyTag: "Tren 2024–2026", targetTimeSec: 70,
+        question: "Perusahaan desain perangkat lunak (software), riset bioteknologi, dan perakitan mikrochip bernilai tambah sangat tinggi dapat berlokasi fleksibel tanpa terikat dekat tambang bahan baku maupun pasar fisik karena biaya angkutnya sangat kecil dibanding nilai produknya. Industri jenis ini disebut...",
+        options: {
+          A: "Weight-losing Industry",
+          B: "Footloose Industry",
+          C: "Industri Ekstraktif Primer",
+          D: "Industri Padat Bahan Baku Mentah",
+          E: "Substitusi Impor Agraris"
+        },
+        correctAnswer: "B",
+        tldr: "Footloose Industry adalah industri yang lokasinya tidak terikat bahan baku atau pasar fisik karena biaya transportasi sangat rendah relatif terhadap nilai produknya.",
+        steps: [
+          { title: "Prinsip Lokasi Ekonomi Modern", text: "Berbeda dari industri semen/smelter (Weberian, weight-losing), produk digital dan mikrochip sangat ringan namun bernilai ekonomi sangat tinggi." },
+          { title: "Faktor Penentu Lokasi", text: "Footloose industry lebih memilih lokasi berdasarkan ketersediaan SDM terdidik (sektor Kuarter/Quinary), infrastruktur internet, dan kualitas hidup kota." }
+        ],
+        formulaOrRule: "Sektor Ekonomi: Primer (SDA) → Sekunder (Manufaktur) → Tersier (Jasa) → Kuarter (R&D/IT) → Quinary (Pengambil Keputusan Puncak)",
+        distractorAnatomy: "Opsi A (Weight-losing) seperti smelter/semen wajib dekat tambang karena bahan bakunya sangat berat.",
+        relevanceNote: "Soal autentik OSN-K 2024 yang menguji konsep industri modern, sektor Quinary, dan Global Value Chain."
+      },
+      {
+        id: "gf-30", year: 2023, level: "OSN-K", topic: "Geografi Budaya & Identitas Regional", subtopic: "Bahasa Minoritas & Geopolitik Antartika", type: "MCQ", relevancyTag: "Sering Muncul", targetTimeSec: 65,
+        question: "Dalam geografi politik dan regional, Benua Antartika diatur oleh Traktat Antartika (1959) yang membekukan klaim kedaulatan baru dan menjadikannya zona damai untuk riset ilmiah. Meskipun demikian, secara historis terdapat 7 negara yang pernah mengajukan klaim sektor teritori di Antartika, dengan pemegang klaim sektor TERLUAS adalah...",
+        options: {
+          A: "Amerika Serikat",
+          B: "Australia",
+          C: "Rusia",
+          D: "Tiongkok",
+          E: "Brasil"
+        },
+        correctAnswer: "B",
+        tldr: "Australia memegang klaim sektor teritori terluas di Antartika (Australian Antarctic Territory, sekitar 42% luas benua).",
+        steps: [
+          { title: "7 Negara Pengklaim Historis", text: "Argentina, Australia, Chili, Prancis, Selandia Baru, Norwegia, dan Britania Raya." },
+          { title: "Posisi AS & Rusia", text: "Amerika Serikat dan Rusia tidak mengajukan klaim sektor teritori spesifik, tetapi mempertahankan 'hak dasar' (basis of claim) berdasarkan Traktat Antartika." }
+        ],
+        formulaOrRule: "Klaim Terluas Antartika = Australia (~42%) | Traktat Antartika 1959 = Zona Riset Damai & Non-Militer",
+        distractorAnatomy: "Opsi A, C, D, dan E bukan bagian dari 7 negara pengklaim sektor teritori historis di Antartika.",
+        relevanceNote: "Soal autentik OSN-K 2023; isu geopolitik kawasan kutub dan identitas budaya (seperti kemunduran bahasa lokal Irlandia) rutin hadir di silabus Budaya & Regional."
+      }
+    ];
+
+    // 4. STATE & PERSISTENCE
+    const STORAGE_KEY = 'geofirst_osn_v2';
+    let state = {
+      theme: 'light',
+      customQuestions: [],
+      stats: {},      // { [id]: { attempts, correct, wrong, totalTimeSec, inReview, bookmarked, note } }
+      examHistory: []
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.theme = parsed.theme || 'light';
+          state.customQuestions = Array.isArray(parsed.customQuestions) ? parsed.customQuestions : [];
+          state.stats = parsed.stats || {};
+          state.examHistory = Array.isArray(parsed.examHistory) ? parsed.examHistory : [];
+        }
+      } catch (e) { console.error(e); }
+      applyTheme(state.theme);
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {
+        showToast("Penyimpanan lokal penuh.", "error");
+      }
+      updateSidebarMeta();
+    }
+
+    function getAllQuestions() {
+      return [...SEED_QUESTIONS, ...state.customQuestions];
+    }
+
+    // 5. THEME TOGGLE
+    function applyTheme(t) {
+      state.theme = t;
+      if (t === 'dark') document.documentElement.classList.add('dark');
+      else document.documentElement.classList.remove('dark');
+      if (currentView === 'dashboard') renderDashboard();
+    }
+    function toggleTheme() {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+      saveState();
+    }
+
+    // 6. NAVIGATION & UI HELPERS
+    let currentView = 'dashboard';
+    let radarChart = null;
+
+    function navigate(view) {
+      currentView = view;
+      document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/70 hover:text-slate-900 dark:hover:text-white transition-all';
+      });
+      const active = document.getElementById(`nav-${view}`);
+      if (active) {
+        active.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-bold bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300 border border-teal-200/80 dark:border-teal-500/30 transition-all';
+      }
+
+      closeMobileSidebar();
+      if (view !== 'grinding') stopGrindTimer();
+      if (view === 'dashboard') renderDashboard();
+      if (view === 'grinding') applyGrindFilters();
+      if (view === 'relevancy') renderRelevancyMatrix();
+      if (view === 'studio') renderManageList();
+      lucide.createIcons();
+    }
+
+    function updateSidebarMeta() {
+      document.getElementById('sidebar-total-q').textContent = `${getAllQuestions().length} Soal`;
+      const revCount = Object.values(state.stats).filter(s => s.inReview).length;
+      const b = document.getElementById('sidebar-review-badge');
+      if (revCount > 0) { b.textContent = revCount; b.classList.remove('hidden'); }
+      else b.classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-box');
+      const el = document.createElement('div');
+      const cls = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+          ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+          : 'bg-teal-700 text-white';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-lg fade-in ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.25s'; setTimeout(() => el.remove(), 250); }, 2800);
+    }
+
+    let confirmFn = null;
+    function openConfirmModal(title, msg, fn) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      confirmFn = fn;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); confirmFn = null; }
+    document.getElementById('confirm-ok').addEventListener('click', () => { if (confirmFn) confirmFn(); closeConfirmModal(); });
+
+    let zoomScale = 1;
+    function openZoomModal(html) {
+      zoomScale = 1;
+      document.getElementById('zoom-label').textContent = '100%';
+      const body = document.getElementById('zoom-body');
+      body.innerHTML = html;
+      body.style.transform = 'scale(1)';
+      document.getElementById('zoom-modal').classList.remove('hidden');
+    }
+    function adjustZoom(d) {
+      zoomScale = Math.min(2.4, Math.max(0.6, zoomScale + d));
+      document.getElementById('zoom-label').textContent = `${Math.round(zoomScale * 100)}%`;
+      document.getElementById('zoom-body').style.transform = `scale(${zoomScale})`;
+    }
+    function resetZoom() { zoomScale = 1; adjustZoom(0); }
+    function closeZoomModal() { document.getElementById('zoom-modal').classList.add('hidden'); }
+
+    function openMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.remove('hidden');
+    }
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+    document.getElementById('mobile-menu-btn').addEventListener('click', openMobileSidebar);
+    document.getElementById('close-sidebar-btn').addEventListener('click', closeMobileSidebar);
+    document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+
+    // 7. VIEW 1: DIAGNOSTIK & PROGRES
+    function renderDashboard() {
+      const allQ = getAllQuestions();
+      let attempts = 0, correct = 0, totalTime = 0, mastered = 0, reviewCount = 0;
+      const tMap = {};
+      TOPICS.forEach(t => tMap[t] = { attempts: 0, correct: 0, time: 0 });
+      const yMap = { 2022: [0,0], 2023: [0,0], 2024: [0,0], 2025: [0,0], 2026: [0,0] };
+      const lMap = { 'OSN-K': [0,0], 'OSN-P': [0,0], 'OSN-MMT': [0,0] };
+
+      allQ.forEach(q => {
+        if (yMap[q.year]) yMap[q.year][1]++;
+        if (lMap[q.level]) lMap[q.level][1]++;
+        const s = state.stats[q.id];
+        if (s && s.attempts > 0) {
+          attempts += s.attempts;
+          correct += s.correct;
+          totalTime += s.totalTimeSec;
+          if (s.correct > 0 && !s.inReview) {
+            mastered++;
+            if (yMap[q.year]) yMap[q.year][0]++;
+            if (lMap[q.level]) lMap[q.level][0]++;
+          }
+          if (s.inReview) reviewCount++;
+          if (tMap[q.topic]) {
+            tMap[q.topic].attempts += s.attempts;
+            tMap[q.topic].correct += s.correct;
+            tMap[q.topic].time += s.totalTimeSec;
+          }
+        }
+      });
+
+      const acc = attempts > 0 ? Math.round((correct / attempts) * 100) : 0;
+      const avgSec = attempts > 0 ? Math.round(totalTime / attempts) : 0;
+
+      document.getElementById('kpi-mastered').textContent = `${mastered} / ${allQ.length}`;
+      document.getElementById('kpi-attempts').textContent = `${attempts} total percobaan`;
+      document.getElementById('kpi-accuracy').textContent = `${acc}%`;
+      document.getElementById('kpi-speed').textContent = `${avgSec} dtk`;
+      document.getElementById('kpi-speed-note').textContent = attempts === 0 ? 'Target OSN-K: ≤ 72 dtk' : (avgSec <= 72 ? 'Kecepatan ideal OSN-K!' : 'Perlu dipercepat (>72 dtk)');
+      document.getElementById('kpi-review').textContent = reviewCount;
+      document.getElementById('cta-review-text').textContent = `Antrean Review (${reviewCount})`;
+
+      // Radar Chart
+      const radarVals = TOPICS.map(t => tMap[t].attempts > 0 ? Math.round((tMap[t].correct / tMap[t].attempts) * 100) : 0);
+      renderRadar(radarVals);
+
+      // Diagnosa Kelemahan
+      const diag = TOPICS.map(t => {
+        const m = tMap[t];
+        if (m.attempts === 0) return { t, p: 3, tag: 'Blind Spot', cls: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300', desc: 'Belum pernah dilatih.' };
+        const a = Math.round((m.correct / m.attempts) * 100);
+        const avg = Math.round(m.time / m.attempts);
+        if (a < 60) return { t, p: 1, tag: 'Prioritas Perbaikan', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', desc: `Akurasi ${a}% (${m.correct}/${m.attempts}) • ${avg} dtk/soal` };
+        if (avg > 90) return { t, p: 2, tag: 'Perlu Percepatan', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300', desc: `Akurasi ${a}%, tapi lambat (${avg} dtk/soal)` };
+        if (a >= 80) return { t, p: 4, tag: 'Sudah Kuat', cls: 'bg-teal-100 text-teal-800 dark:bg-teal-500/20 dark:text-teal-300', desc: `Akurasi ${a}% • Cepat (${avg} dtk/soal)` };
+        return { t, p: 2.5, tag: 'Perlu Penguatan', cls: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300', desc: `Akurasi ${a}% • ${avg} dtk/soal` };
+      }).sort((a, b) => a.p - b.p);
+
+      document.getElementById('weakness-list').innerHTML = diag.map(d => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full ${d.cls}">${d.tag}</span>
+              <span class="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">${d.t}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-1">${d.desc}</p>
+          </div>
+          <button onclick="jumpFilter({topic:'${d.t.replace(/'/g,"\\'")}'})" class="shrink-0 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-teal-600 text-teal-700 dark:text-teal-300 text-xs font-semibold transition">Latih</button>
+        </div>
+      `).join('');
+
+      // Progress Bars
+      const renderBars = (obj, targetId, barColor) => {
+        document.getElementById(targetId).innerHTML = Object.entries(obj).map(([k, [done, tot]]) => {
+          const pct = tot > 0 ? Math.round((done / tot) * 100) : 0;
+          return `
+            <div>
+              <div class="flex justify-between text-xs mb-1">
+                <span class="font-semibold text-slate-700 dark:text-slate-200">${k}</span>
+                <span class="font-mono text-slate-500 dark:text-slate-400">${done}/${tot} (${pct}%)</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full ${barColor} rounded-full transition-all" style="width:${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      };
+      renderBars(yMap, 'progress-by-year', 'bg-teal-600 dark:bg-teal-400');
+      renderBars(lMap, 'progress-by-level', 'bg-indigo-600 dark:bg-indigo-400');
+    }
+
+    function renderRadar(vals) {
+      const ctx = document.getElementById('radarChart').getContext('2d');
+      if (radarChart) radarChart.destroy();
+      const isDark = state.theme === 'dark';
+      radarChart = new Chart(ctx, {
+        type: 'radar',
+        data: {
+          labels: SHORT_TOPICS,
+          datasets: [{
+            label: 'Penguasaan (%)',
+            data: vals,
+            backgroundColor: isDark ? 'rgba(20, 184, 166, 0.22)' : 'rgba(15, 118, 110, 0.16)',
+            borderColor: isDark ? '#14B8A6' : '#0F766E',
+            borderWidth: 2,
+            pointBackgroundColor: isDark ? '#6366F1' : '#4338CA',
+            pointRadius: 3.5
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            r: {
+              min: 0, max: 100,
+              ticks: { stepSize: 25, color: isDark ? '#64748B' : '#94A3B8', backdropColor: 'transparent', font: { size: 10, family: 'JetBrains Mono' } },
+              grid: { color: isDark ? 'rgba(148,163,184,0.15)' : 'rgba(15,23,42,0.08)' },
+              angleLines: { color: isDark ? 'rgba(148,163,184,0.15)' : 'rgba(15,23,42,0.08)' },
+              pointLabels: { color: isDark ? '#CBD5E1' : '#334155', font: { size: 11, weight: '600', family: 'Plus Jakarta Sans' } }
+            }
+          },
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function jumpFilter({ level = 'ALL', year = 'ALL', topic = 'ALL', status = 'ALL' }) {
+      document.getElementById('f-level').value = level;
+      document.getElementById('f-year').value = year;
+      document.getElementById('f-topic').value = topic;
+      document.getElementById('f-status').value = status;
+      navigate('grinding');
+    }
+    function startReviewQueue() { jumpFilter({ status: 'REVIEW' }); }
+
+    // 8. VIEW 2: LATIHAN SOAL (GRINDING)
+    let gQueue = [], gIdx = 0, gSelected = null, gConfidence = 'YAKIN', gChecked = false, gSec = 0, gTimer = null;
+
+    function applyGrindFilters() {
+      const lv = document.getElementById('f-level').value;
+      const yr = document.getElementById('f-year').value;
+      const tp = document.getElementById('f-topic').value;
+      const st = document.getElementById('f-status').value;
+
+      gQueue = getAllQuestions().filter(q => {
+        if (lv !== 'ALL' && q.level !== lv) return false;
+        if (yr !== 'ALL' && String(q.year) !== yr) return false;
+        if (tp !== 'ALL' && q.topic !== tp) return false;
+        const s = state.stats[q.id];
+        if (st === 'UNATTEMPTED' && s && s.attempts > 0) return false;
+        if (st === 'REVIEW' && !(s && s.inReview)) return false;
+        if (st === 'BOOKMARK' && !(s && s.bookmarked)) return false;
+        if (st === 'NUMERIC' && q.type !== 'NUMERIC') return false;
+        return true;
+      });
+      gIdx = 0;
+      renderGrindStage();
+    }
+
+    function startGrindTimer() {
+      stopGrindTimer();
+      gSec = 0;
+      gTimer = setInterval(() => {
+        gSec++;
+        const el = document.getElementById('g-stopwatch');
+        if (el) el.textContent = formatSec(gSec);
+      }, 1000);
+    }
+    function stopGrindTimer() { if (gTimer) { clearInterval(gTimer); gTimer = null; } }
+
+    function renderGrindStage() {
+      stopGrindTimer();
+      const stage = document.getElementById('grind-stage');
+      const counter = document.getElementById('grind-counter');
+
+      if (gQueue.length === 0) {
+        counter.textContent = '0 Soal';
+        stage.innerHTML = `
+          <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-10 text-center space-y-3 shadow-xs">
+            <h3 class="font-bold text-slate-900 dark:text-white">Tidak ada soal pada filter ini</h3>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Ubah filter di atas atau tambahkan soal kustom baru di Studio Add-On.</p>
+            <button onclick="jumpFilter({})" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">Reset Filter</button>
+          </div>
+        `;
+        return;
+      }
+
+      const q = gQueue[gIdx];
+      const s = state.stats[q.id] || {};
+      gSelected = null; gConfidence = 'YAKIN'; gChecked = false;
+      counter.textContent = `${gIdx + 1} / ${gQueue.length}`;
+
+      let visualHTML = '';
+      if (q.visualSvg || q.mediaUrl) {
+        const inner = q.visualSvg
+          ? `<div class="svg-box">${q.visualSvg}</div>`
+          : `<img src="${q.mediaUrl}" class="max-h-72 mx-auto rounded-xl border border-slate-200 dark:border-slate-700"/>`;
+        visualHTML = `
+          <div class="space-y-2">
+            ${inner}
+            <div class="flex justify-end">
+              <button onclick="zoomCurrentGrind()" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-teal-700 dark:text-teal-300 font-semibold flex items-center gap-1.5">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5"></i> Perbesar Diagram
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      const inputHTML = q.type === 'NUMERIC'
+        ? `
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+            <input type="number" step="any" id="g-num-input" oninput="gSelected = this.value" placeholder="Ketik jawaban angka..." class="flex-1 bg-white dark:bg-[#111827] border border-slate-300 dark:border-slate-600 rounded-xl px-4 py-2.5 font-mono text-base font-bold focus:outline-none focus:border-teal-600" />
+            <span class="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 px-2">${q.unit || ''}</span>
+          </div>
+        `
+        : `
+          <div id="g-options" class="space-y-2.5">
+            ${['A','B','C','D','E'].map(l => `
+              <button onclick="pickGrindOption('${l}')" id="g-opt-${l}" class="w-full text-left p-3.5 rounded-xl bg-slate-50/70 dark:bg-[#0B1120] hover:bg-teal-50/60 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition flex items-start gap-3">
+                <span id="g-badge-${l}" class="w-7 h-7 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${l}</span>
+                <span class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">${q.options[l]}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+
+      stage.innerHTML = `
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-7 space-y-5 shadow-xs fade-in">
+          <!-- Meta -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-500/15 text-teal-800 dark:text-teal-300 text-xs font-mono font-bold">${q.level} ${q.year}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold">${q.topic}</span>
+              <span class="px-2 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-semibold">${q.relevancyTag || 'Relevan'}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="toggleBookmark('${q.id}')" id="g-bm-btn" class="p-1.5 rounded-lg border ${s.bookmarked ? 'bg-amber-50 border-amber-300 text-amber-600 dark:bg-amber-500/15 dark:border-amber-500/40' : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-500'}" title="Bookmark Soal">
+                <i data-lucide="bookmark" class="w-4 h-4"></i>
+              </button>
+              <div class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 font-mono text-xs text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+                <i data-lucide="clock" class="w-3.5 h-3.5 text-teal-600 dark:text-teal-400"></i>
+                <span id="g-stopwatch">00:00</span>
+              </div>
+            </div>
+          </div>
+
+          ${visualHTML}
+
+          <!-- Question -->
+          <p class="text-[15px] sm:text-base text-slate-900 dark:text-slate-100 leading-relaxed font-medium">${q.question}</p>
+
+          ${inputHTML}
+
+          <!-- Confidence & Check Bar -->
+          <div id="g-action-bar" class="pt-2 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-1.5 bg-slate-100 dark:bg-[#0B1120] p-1 rounded-xl">
+              <button onclick="setConfidence('YAKIN')" id="conf-yakin" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs">Yakin</button>
+              <button onclick="setConfidence('RAGU')" id="conf-ragu" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400">Ragu-ragu</button>
+            </div>
+            <button onclick="checkGrindAnswer()" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 dark:bg-teal-500 dark:hover:bg-teal-400 text-white dark:text-slate-950 font-bold text-xs shadow-xs transition">
+              Cek Jawaban (Enter)
+            </button>
+          </div>
+
+          <!-- 4-Layer First-Principles Explanation -->
+          <div id="g-explain" class="hidden space-y-4 pt-4 border-t border-slate-200 dark:border-slate-800 fade-in"></div>
+
+          <!-- Prev / Next -->
+          <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+            <button onclick="stepGrind(-1)" ${gIdx === 0 ? 'disabled' : ''} class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold disabled:opacity-40">&larr; Sebelumnya</button>
+            <span class="text-[11px] font-mono text-slate-400">${q.subtopic}</span>
+            <button onclick="stepGrind(1)" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-200 dark:hover:bg-white text-white dark:text-slate-950 text-xs font-bold">Berikutnya &rarr;</button>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+      startGrindTimer();
+    }
+
+    function zoomCurrentGrind() {
+      const q = gQueue[gIdx];
+      openZoomModal(q.visualSvg ? `<div class="w-[700px] max-w-full">${q.visualSvg}</div>` : `<img src="${q.mediaUrl}" class="max-w-full rounded-xl"/>`);
+    }
+
+    function pickGrindOption(letter) {
+      if (gChecked) return;
+      gSelected = letter;
+      ['A','B','C','D','E'].forEach(l => {
+        const btn = document.getElementById(`g-opt-${l}`);
+        const bdg = document.getElementById(`g-badge-${l}`);
+        if (l === letter) {
+          btn.classList.add('border-teal-600', 'bg-teal-50/70', 'dark:bg-teal-500/15', 'ring-1', 'ring-teal-500');
+          bdg.classList.add('bg-teal-700', 'text-white', 'border-teal-700');
+        } else {
+          btn.classList.remove('border-teal-600', 'bg-teal-50/70', 'dark:bg-teal-500/15', 'ring-1', 'ring-teal-500');
+          bdg.classList.remove('bg-teal-700', 'text-white', 'border-teal-700');
+        }
+      });
+    }
+
+    function setConfidence(c) {
+      gConfidence = c;
+      const y = document.getElementById('conf-yakin');
+      const r = document.getElementById('conf-ragu');
+      if (c === 'YAKIN') {
+        y.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs';
+        r.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400';
+      } else {
+        r.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 shadow-xs';
+        y.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400';
+      }
+    }
+
+    function checkGrindAnswer() {
+      if (gChecked) return;
+      const q = gQueue[gIdx];
+      if (q.type === 'NUMERIC') {
+        gSelected = document.getElementById('g-num-input').value.trim();
+      }
+      if (!gSelected) {
+        showToast("Pilih atau isi jawaban terlebih dahulu.", "info");
+        return;
+      }
+
+      gChecked = true;
+      stopGrindTimer();
+      const timeSec = Math.max(1, gSec);
+      let isCorrect = false;
+
+      if (q.type === 'NUMERIC') {
+        const val = parseFloat(gSelected.replace(',', '.'));
+        isCorrect = !isNaN(val) && Math.abs(val - q.numericAnswer) <= (q.tolerance || 0);
+        document.getElementById('g-num-input').disabled = true;
+      } else {
+        isCorrect = gSelected === q.correctAnswer;
+        ['A','B','C','D','E'].forEach(l => {
+          const btn = document.getElementById(`g-opt-${l}`);
+          btn.disabled = true;
+          if (l === q.correctAnswer) {
+            btn.classList.add('border-emerald-500', 'bg-emerald-50', 'dark:bg-emerald-500/15');
+          } else if (l === gSelected && !isCorrect) {
+            btn.classList.add('border-rose-500', 'bg-rose-50', 'dark:bg-rose-500/15');
+          } else {
+            btn.classList.add('opacity-55');
+          }
+        });
+      }
+
+      // Update personal stats
+      recordAttempt(q.id, isCorrect, timeSec, gConfidence === 'RAGU');
+      document.getElementById('g-action-bar').classList.add('hidden');
+
+      const s = state.stats[q.id];
+      const ansLabel = q.type === 'NUMERIC' ? `${q.numericAnswer} ${q.unit || ''}` : q.correctAnswer;
+      const statusBanner = isCorrect
+        ? (gConfidence === 'RAGU'
+            ? `<div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 flex items-center justify-between text-xs"><span class="font-bold text-amber-800 dark:text-amber-200">✓ Benar, namun ditandai Ragu-ragu (masuk Antrean Review)</span><span class="font-mono text-amber-700 dark:text-amber-300">${timeSec} dtk</span></div>`
+            : `<div class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-between text-xs"><span class="font-bold text-emerald-800 dark:text-emerald-200">✓ Jawaban Benar & Yakin!</span><span class="font-mono text-emerald-700 dark:text-emerald-300">${timeSec} dtk</span></div>`)
+        : `<div class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 flex items-center justify-between text-xs"><span class="font-bold text-rose-800 dark:text-rose-200">✗ Kurang Tepat • Kunci: ${ansLabel} (masuk Antrean Review)</span><span class="font-mono text-rose-700 dark:text-rose-300">${timeSec} dtk</span></div>`;
+
+      const exp = document.getElementById('g-explain');
+      exp.classList.remove('hidden');
+      exp.innerHTML = `
+        ${statusBanner}
+        <!-- 1. TLDR -->
+        <div class="p-4 rounded-xl bg-teal-50/70 dark:bg-teal-500/10 border border-teal-200 dark:border-teal-500/25">
+          <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300 mb-1">1. Inti Jawaban</div>
+          <p class="text-sm text-slate-900 dark:text-slate-100 font-medium leading-relaxed">${q.tldr}</p>
+        </div>
+
+        <!-- 2. First-Principles Steps -->
+        <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 space-y-3">
+          <div class="text-[11px] font-mono font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">2. Alur Logika First-Principles</div>
+          <div class="space-y-2.5">
+            ${(q.steps || []).map((st, idx) => `
+              <div class="flex items-start gap-3">
+                <span class="w-5 h-5 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-mono text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <div class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                  <strong class="text-slate-900 dark:text-white">${st.title}:</strong> ${st.text}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- 3. Formula / Rule -->
+        ${q.formulaOrRule ? `
+          <div class="p-3.5 rounded-xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 font-mono text-xs text-indigo-900 dark:text-indigo-200">
+            <span class="font-bold block text-[10px] uppercase tracking-wider text-indigo-600 dark:text-indigo-400 mb-1">3. Rumus / Prinsip Kunci</span>
+            ${q.formulaOrRule}
+          </div>
+        ` : ''}
+
+        <!-- 4. Distractor & Relevance -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-amber-50/70 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/25 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong class="block text-amber-800 dark:text-amber-300 mb-1">4. Bedah Jebakan Opsi</strong>
+            ${q.distractorAnatomy}
+          </div>
+          <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+            <strong class="block text-teal-700 dark:text-teal-400 mb-1">Kenapa Relevan di OSN 2022–2026?</strong>
+            ${q.relevanceNote || 'Konsep fundamental yang sering diuji ulang dengan variasi studi kasus.'}
+          </div>
+        </div>
+
+        <!-- Personal Note -->
+        <div class="space-y-1.5">
+          <label class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Catatan Pribadi (tersimpan otomatis)</label>
+          <textarea oninput="saveNote('${q.id}', this.value)" rows="2" placeholder="Tulis pengingat singkat untuk dirimu sendiri..." class="w-full bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs">${s.note || ''}</textarea>
+        </div>
+      `;
+    }
+
+    function recordAttempt(id, isCorrect, timeSec, isRagu = false) {
+      if (!state.stats[id]) state.stats[id] = { attempts: 0, correct: 0, wrong: 0, totalTimeSec: 0, inReview: false, bookmarked: false, note: '' };
+      const s = state.stats[id];
+      s.attempts++;
+      s.totalTimeSec += timeSec;
+      if (isCorrect) {
+        s.correct++;
+        s.inReview = isRagu ? true : false;
+      } else {
+        s.wrong++;
+        s.inReview = true;
+      }
+      saveState();
+    }
+
+    function toggleBookmark(id) {
+      if (!state.stats[id]) state.stats[id] = { attempts: 0, correct: 0, wrong: 0, totalTimeSec: 0, inReview: false, bookmarked: false, note: '' };
+      state.stats[id].bookmarked = !state.stats[id].bookmarked;
+      saveState();
+      const btn = document.getElementById('g-bm-btn');
+      if (btn) {
+        btn.className = `p-1.5 rounded-lg border ${state.stats[id].bookmarked ? 'bg-amber-50 border-amber-300 text-amber-600 dark:bg-amber-500/15 dark:border-amber-500/40' : 'border-slate-200 dark:border-slate-700 text-slate-400 hover:text-amber-500'}`;
+      }
+      showToast(state.stats[id].bookmarked ? "Disimpan ke Bookmark." : "Dihapus dari Bookmark.", "info");
+    }
+
+    function saveNote(id, val) {
+      if (!state.stats[id]) state.stats[id] = { attempts: 0, correct: 0, wrong: 0, totalTimeSec: 0, inReview: false, bookmarked: false, note: '' };
+      state.stats[id].note = val;
+      saveState();
+    }
+
+    function stepGrind(d) {
+      if (gQueue.length === 0) return;
+      gIdx = (gIdx + d + gQueue.length) % gQueue.length;
+      renderGrindStage();
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (currentView !== 'grinding') return;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        if (e.key === 'Enter' && document.activeElement.id === 'g-num-input' && !gChecked) checkGrindAnswer();
+        return;
+      }
+      const k = e.key.toUpperCase();
+      if (['A','B','C','D','E'].includes(k) && !gChecked && gQueue[gIdx]?.type === 'MCQ') pickGrindOption(k);
+      else if (e.key === 'Enter' && !gChecked) checkGrindAnswer();
+      else if (e.key === 'ArrowRight') stepGrind(1);
+      else if (e.key === 'ArrowLeft') stepGrind(-1);
+    });
+
+    // 9. VIEW 3: SIMULATOR OSN
+    let sim = null, simTimer = null;
+
+    function startSimulation(preset) {
+      let pool = [...getAllQuestions()];
+      let name = '', strict = false, cPts = 4, wPts = -1, totalSec = 720, slideSec = 60;
+
+      if (preset === 'OSNK') {
+        const cnt = parseInt(document.getElementById('sim-osnk-count').value);
+        pool = shuffle(pool.filter(q => q.type === 'MCQ')).slice(0, cnt);
+        totalSec = pool.length * 72;
+        name = `OSN-K CBT (${pool.length} Soal)`;
+      } else if (preset === 'OSNP') {
+        const nums = pool.filter(q => q.type === 'NUMERIC');
+        const mcqs = shuffle(pool.filter(q => q.type === 'MCQ')).slice(0, Math.max(1, 12 - nums.length));
+        pool = shuffle([...nums, ...mcqs]);
+        totalSec = 18 * 60;
+        name = `OSN-P Campuran (${pool.length} Soal)`;
+      } else if (preset === 'MMT') {
+        strict = true; cPts = 3; wPts = -1;
+        pool = shuffle(pool.filter(q => q.visualSvg || q.mediaUrl));
+        totalSec = pool.length * slideSec;
+        name = `Strict MMT (${pool.length} Slide)`;
+      } else {
+        const tp = document.getElementById('sim-custom-topic').value;
+        if (tp !== 'ALL') pool = pool.filter(q => q.topic === tp);
+        const cnt = Math.min(Math.max(1, parseInt(document.getElementById('sim-custom-count').value) || 10), pool.length);
+        const mins = Math.max(1, parseInt(document.getElementById('sim-custom-mins').value) || 10);
+        const minus = document.getElementById('sim-custom-minus').checked;
+        cPts = minus ? 4 : 1; wPts = minus ? -1 : 0;
+        pool = shuffle(pool).slice(0, cnt);
+        totalSec = mins * 60;
+        name = `Kustom (${pool.length} Soal)`;
+      }
+
+      if (pool.length === 0) { showToast("Tidak ada soal tersedia untuk preset ini.", "error"); return; }
+
+      sim = { name, strict, cPts, wPts, questions: pool, answers: {}, flags: {}, idx: 0, rem: strict ? slideSec : totalSec, slideSec, start: Date.now() };
+      document.getElementById('sim-setup').classList.add('hidden');
+      document.getElementById('sim-result').classList.add('hidden');
+      document.getElementById('sim-active').classList.remove('hidden');
+      document.getElementById('sim-badge').textContent = name;
+      document.getElementById('sim-rule-text').textContent = `Skor: +${cPts} / ${wPts} / 0`;
+      document.getElementById('sim-nav-hint').textContent = strict ? 'Mode Strict MMT: Tidak bisa kembali.' : 'Klik nomor untuk berpindah.';
+
+      renderSimQ();
+      if (simTimer) clearInterval(simTimer);
+      simTimer = setInterval(() => {
+        sim.rem--;
+        document.getElementById('sim-timer').textContent = formatSec(Math.max(0, sim.rem));
+        if (sim.rem <= 0) {
+          if (sim.strict && sim.idx < sim.questions.length - 1) {
+            sim.idx++; sim.rem = sim.slideSec; renderSimQ();
+            showToast("Waktu slide habis! Lanjut otomatis.", "info");
+          } else {
+            submitSim();
+          }
+        }
+      }, 1000);
+    }
+
+    function renderSimQ() {
+      const q = sim.questions[sim.idx];
+      document.getElementById('sim-timer').textContent = formatSec(Math.max(0, sim.rem));
+      document.getElementById('sim-q-num').textContent = `SOAL ${sim.idx + 1} / ${sim.questions.length}`;
+      document.getElementById('sim-q-meta').textContent = `${q.level} ${q.year} • ${q.topic}`;
+      document.getElementById('sim-q-text').textContent = q.question;
+
+      const v = document.getElementById('sim-q-visual');
+      if (q.visualSvg || q.mediaUrl) {
+        v.classList.remove('hidden');
+        v.innerHTML = q.visualSvg ? `<div class="svg-box">${q.visualSvg}</div>` : `<img src="${q.mediaUrl}" class="max-h-64 mx-auto rounded-xl"/>`;
+      } else { v.classList.add('hidden'); v.innerHTML = ''; }
+
+      const area = document.getElementById('sim-q-input-area');
+      const curAns = sim.answers[sim.idx];
+      if (q.type === 'NUMERIC') {
+        area.innerHTML = `
+          <div class="flex items-center gap-2">
+            <input type="number" step="any" value="${curAns || ''}" oninput="sim.answers[${sim.idx}]=this.value; renderSimNav();" placeholder="Ketik jawaban angka..." class="flex-1 bg-slate-50 dark:bg-[#0B1120] border border-slate-300 dark:border-slate-700 rounded-xl px-4 py-2.5 font-mono text-sm font-bold" />
+            <span class="text-xs font-mono text-slate-500">${q.unit || ''}</span>
+          </div>`;
+      } else {
+        area.innerHTML = ['A','B','C','D','E'].map(l => `
+          <button onclick="sim.answers[${sim.idx}]='${l}'; renderSimQ();" class="w-full text-left p-3 rounded-xl border text-sm flex items-start gap-3 transition ${curAns === l ? 'bg-teal-50 dark:bg-teal-500/20 border-teal-600 font-semibold' : 'bg-slate-50/70 dark:bg-[#0B1120] border-slate-200 dark:border-slate-800'}">
+            <span class="w-6 h-6 rounded-lg font-mono text-xs font-bold flex items-center justify-center shrink-0 ${curAns === l ? 'bg-teal-700 text-white' : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'}">${l}</span>
+            <span>${q.options[l]}</span>
+          </button>
+        `).join('');
+      }
+
+      document.getElementById('sim-prev-btn').disabled = sim.strict || sim.idx === 0;
+      document.getElementById('sim-next-btn').textContent = sim.idx === sim.questions.length - 1 ? 'Selesai & Kumpulkan' : 'Berikutnya →';
+      renderSimNav();
+    }
+
+    function renderSimNav() {
+      document.getElementById('sim-nav-grid').innerHTML = sim.questions.map((_, i) => {
+        let cls = 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300';
+        if (sim.flags[i]) cls = 'bg-amber-100 dark:bg-amber-500/25 border-amber-400 text-amber-800 dark:text-amber-200';
+        else if (sim.answers[i]) cls = 'bg-teal-100 dark:bg-teal-500/25 border-teal-500 text-teal-800 dark:text-teal-200';
+        if (i === sim.idx) cls += ' ring-2 ring-indigo-500';
+        return `<button ${sim.strict ? 'disabled' : ''} onclick="sim.idx=${i}; renderSimQ();" class="h-9 rounded-lg border font-mono text-xs font-bold ${cls}">${i + 1}</button>`;
+      }).join('');
+    }
+
+    function clearSimAnswer() { delete sim.answers[sim.idx]; renderSimQ(); }
+    function toggleSimFlag() { sim.flags[sim.idx] = !sim.flags[sim.idx]; renderSimNav(); }
+    function simStep(d) {
+      if (d > 0 && sim.idx === sim.questions.length - 1) { confirmSubmitSim(); return; }
+      if (sim.strict && d < 0) return;
+      sim.idx += d;
+      if (sim.strict) sim.rem = sim.slideSec;
+      renderSimQ();
+    }
+    function confirmSubmitSim() {
+      const done = Object.values(sim.answers).filter(Boolean).length;
+      openConfirmModal('Kumpulkan Simulasi?', `Kamu telah menjawab ${done} dari ${sim.questions.length} soal. Akhiri simulasi sekarang?`, submitSim);
+    }
+
+    function submitSim() {
+      if (simTimer) clearInterval(simTimer);
+      const dur = Math.max(1, Math.round((Date.now() - sim.start) / 1000));
+      const avg = Math.round(dur / sim.questions.length);
+      let c = 0, w = 0, b = 0;
+
+      const results = sim.questions.map((q, i) => {
+        const ans = sim.answers[i];
+        if (!ans) { b++; return { q, ans: null, ok: null }; }
+        let ok = false;
+        if (q.type === 'NUMERIC') {
+          const v = parseFloat(String(ans).replace(',', '.'));
+          ok = !isNaN(v) && Math.abs(v - q.numericAnswer) <= (q.tolerance || 0);
+        } else {
+          ok = ans === q.correctAnswer;
+        }
+        if (ok) { c++; recordAttempt(q.id, true, avg, !!sim.flags[i]); }
+        else { w++; recordAttempt(q.id, false, avg, false); }
+        return { q, ans, ok };
+      });
+
+      const score = c * sim.cPts + w * sim.wPts;
+      const max = sim.questions.length * sim.cPts;
+      const acc = Math.round((c / sim.questions.length) * 100);
+
+      document.getElementById('sim-active').classList.add('hidden');
+      const res = document.getElementById('sim-result');
+      res.classList.remove('hidden');
+      res.innerHTML = `
+        <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 space-y-4 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-4">
+            <div>
+              <span class="text-xs font-mono font-bold text-teal-700 dark:text-teal-400">${sim.name}</span>
+              <h3 class="text-2xl font-extrabold text-slate-900 dark:text-white">Laporan Hasil Simulasi</h3>
+            </div>
+            <button onclick="document.getElementById('sim-result').classList.add('hidden'); document.getElementById('sim-setup').classList.remove('hidden');" class="px-4 py-2 rounded-xl bg-teal-700 text-white text-xs font-bold">Kembali ke Simulator</button>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800"><div class="text-xs text-slate-500">Skor Akhir</div><div class="text-2xl font-mono font-extrabold text-teal-700 dark:text-teal-400 mt-1">${score} <span class="text-xs text-slate-400">/ ${max}</span></div></div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800"><div class="text-xs text-slate-500">Akurasi</div><div class="text-2xl font-mono font-extrabold text-indigo-700 dark:text-indigo-400 mt-1">${acc}%</div></div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800"><div class="text-xs text-slate-500">B / S / K</div><div class="text-xl font-mono font-bold mt-1"><span class="text-emerald-600">${c}</span> / <span class="text-rose-600">${w}</span> / <span class="text-slate-400">${b}</span></div></div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800"><div class="text-xs text-slate-500">Durasi</div><div class="text-2xl font-mono font-bold text-slate-900 dark:text-white mt-1">${formatSec(dur)}</div></div>
+          </div>
+        </div>
+        <div class="space-y-3">
+          <h4 class="font-bold text-slate-900 dark:text-white">Review Pembahasan First-Principles</h4>
+          ${results.map((r, i) => `
+            <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-2.5 shadow-xs">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-mono font-bold text-teal-700 dark:text-teal-400">SOAL ${i+1} • ${r.q.topic}</span>
+                <span class="text-xs font-mono font-bold px-2 py-0.5 rounded ${r.ok === true ? 'bg-emerald-100 text-emerald-700' : r.ok === false ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">${r.ok === true ? 'BENAR' : r.ok === false ? `SALAH (Kamu: ${r.ans})` : 'KOSONG'}</span>
+              </div>
+              <p class="text-sm font-medium text-slate-900 dark:text-slate-100">${r.q.question}</p>
+              <div class="p-3.5 rounded-xl bg-teal-50/70 dark:bg-teal-500/10 text-xs text-slate-700 dark:text-slate-200 space-y-1">
+                <div><strong>Inti Jawaban (${r.q.type === 'NUMERIC' ? r.q.numericAnswer + ' ' + (r.q.unit||'') : r.q.correctAnswer}):</strong> ${r.q.tldr}</div>
+                ${r.q.formulaOrRule ? `<div class="font-mono text-indigo-700 dark:text-indigo-300"><strong>Prinsip:</strong> ${r.q.formulaOrRule}</div>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    // 10. VIEW 4: PETA RELEVANSI 2022-2026
+    function renderRelevancyMatrix() {
+      const notes = [
+        ["Iklim & Perubahan Iklim", "Efek Foehn, Front Polar 60°, ENSO 2023, AMOC/Termohalin, Lapse Rate", "Sangat Tinggi"],
+        ["Geomorfologi & Penggunaan Lahan", "Erosi Diferensial, Siklus Wilson, Karst, Refraksi Gelombang, Kontur V", "Sangat Tinggi"],
+        ["Kebencanaan & Manajemen Bencana", "Formula PRB, Banjir Rob & Land Subsidence Pantura, Flash Flood", "Sangat Tinggi"],
+        ["Sumber Daya & Manajemen Sumber Daya", "Hitungan Energi Hidro (MW ke VA), Batu Bara, Prasyarat Geotermal", "Tinggi"],
+        ["Geografi Lingkungan & Pembangunan Berkelanjutan", "Planetary Boundaries, Ecological Deficit, Habitat Shift, GWP CH4", "Tinggi"],
+        ["Geografi Pertanian & Permasalahan Pangan", "Teori Von Thünen, Revolusi Hijau, Biogeografi Sawit, Food Sovereignty", "Tinggi"],
+        ["Kependudukan & Dinamika Penduduk", "Rule of 70 (Doubling Time), DTM Tahap 5, Kepadatan Fisiografis vs Agraris", "Sangat Tinggi"],
+        ["Geografi Kota & Perencanaan Kota", "Gentrifikasi, Urban Sprawl, Pemilihan BRT vs MRT, TOD", "Tinggi"],
+        ["Geografi Pembangunan & Teori Keruangan", "Peta Kadaster, GNSS Galileo, Christaller (Threshold/Range), Growth Pole", "Tinggi"],
+        ["Pariwisata & Manajemen Pariwisata", "Siklus TALC Richard Butler, Daya Dukung & Overtourism", "Menengah"],
+        ["Geografi Ekonomi & Globalisasi", "Footloose Industry, Sektor Quinary, Global Value Chain", "Tinggi"],
+        ["Geografi Budaya & Identitas Regional", "Bahasa Minoritas, Akulturasi vs Asimilasi, Geopolitik Antartika", "Menengah"]
+      ];
+      document.getElementById('relevancy-matrix-tbody').innerHTML = notes.map(([t, f, p]) => `
+        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+          <td class="py-3 px-3 font-bold text-slate-900 dark:text-white">${t}</td>
+          <td class="py-3 px-3 text-slate-600 dark:text-slate-300">${f}</td>
+          <td class="py-3 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${p === 'Sangat Tinggi' ? 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300' : p === 'Tinggi' ? 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${p}</span></td>
+          <td class="py-3 px-3 text-right"><button onclick="jumpFilter({topic:'${t.replace(/'/g,"\\'")}'})" class="text-teal-700 dark:text-teal-400 font-semibold hover:underline">Latih &rarr;</button></td>
+        </tr>
+      `).join('');
+    }
+
+    // 11. VIEW 5: STUDIO ADD-ON
+    function switchStudioTab(tab) {
+      ['manual','bulk','manage'].forEach(t => {
+        document.getElementById(`spanel-${t}`).classList.add('hidden');
+        document.getElementById(`stab-${t}`).className = 'stab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-500 dark:text-slate-400';
+      });
+      document.getElementById(`spanel-${tab}`).classList.remove('hidden');
+      document.getElementById(`stab-${tab}`).className = 'stab px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-800 text-teal-700 dark:text-teal-300 shadow-xs';
+      if (tab === 'manage') renderManageList();
+    }
+
+    function toggleCustomTypeFields() {
+      const isNum = document.getElementById('cq-type').value === 'NUMERIC';
+      document.getElementById('cq-mcq-box').classList.toggle('hidden', isNum);
+      document.getElementById('cq-num-box').classList.toggle('hidden', !isNum);
+    }
+
+    function saveCustomQuestion(e) {
+      e.preventDefault();
+      const type = document.getElementById('cq-type').value;
+      const imgFile = document.getElementById('cq-img').files[0];
+
+      const commit = (mediaUrl) => {
+        const stepsRaw = document.getElementById('cq-steps').value.trim().split('\n').filter(Boolean);
+        const qObj = {
+          id: 'custom-' + Date.now(),
+          year: parseInt(document.getElementById('cq-year').value) || 2026,
+          level: document.getElementById('cq-level').value,
+          topic: document.getElementById('cq-topic').value,
+          subtopic: document.getElementById('cq-subtopic').value.trim(),
+          type, relevancyTag: 'Custom Add-On', targetTimeSec: 72,
+          mediaUrl: mediaUrl || null,
+          question: document.getElementById('cq-question').value.trim(),
+          tldr: document.getElementById('cq-tldr').value.trim(),
+          steps: stepsRaw.map((txt, i) => ({ title: `Langkah ${i+1}`, text: txt })),
+          formulaOrRule: document.getElementById('cq-formula').value.trim() || null,
+          distractorAnatomy: document.getElementById('cq-traps').value.trim(),
+          relevanceNote: 'Soal kustom yang ditambahkan melalui Studio Add-On.',
+          isCustom: true
+        };
+        if (type === 'NUMERIC') {
+          qObj.numericAnswer = parseFloat(document.getElementById('cq-num-ans').value) || 0;
+          qObj.tolerance = parseFloat(document.getElementById('cq-num-tol').value) || 0;
+          qObj.unit = document.getElementById('cq-num-unit').value.trim();
+        } else {
+          qObj.options = {
+            A: document.getElementById('cq-A').value.trim() || '-',
+            B: document.getElementById('cq-B').value.trim() || '-',
+            C: document.getElementById('cq-C').value.trim() || '-',
+            D: document.getElementById('cq-D').value.trim() || '-',
+            E: document.getElementById('cq-E').value.trim() || '-'
+          };
+          qObj.correctAnswer = document.getElementById('cq-correct').value;
+        }
+        state.customQuestions.unshift(qObj);
+        saveState();
+        document.getElementById('custom-q-form').reset();
+        toggleCustomTypeFields();
+        showToast("Soal kustom berhasil ditambahkan!", "success");
+      };
+
+      if (imgFile) {
+        const reader = new FileReader();
+        reader.onload = ev => commit(ev.target.result);
+        reader.readAsDataURL(imgFile);
+      } else commit(null);
+    }
+
+    function copyAIPrompt() {
+      const txt = `Ubah soal OSN Geografi berikut menjadi Array JSON valid untuk aplikasi GeoFirst.
+Field topic WAJIB salah satu dari 12 silabus ini:
+${TOPICS.join(', ')}
+
+Skema JSON:
+[
+  {
+    "year": 2025,
+    "level": "OSN-K",
+    "topic": "Iklim & Perubahan Iklim",
+    "subtopic": "Subtopik",
+    "type": "MCQ",
+    "question": "Teks soal...",
+    "options": { "A": "...", "B": "...", "C": "...", "D": "...", "E": "..." },
+    "correctAnswer": "B",
+    "tldr": "Inti jawaban 1-2 kalimat.",
+    "steps": [
+      { "title": "Prinsip Dasar", "text": "Penjelasan mekanisme..." }
+    ],
+    "formulaOrRule": "Rumus/prinsip (opsional)",
+    "distractorAnatomy": "Kenapa opsi lain salah.",
+    "relevanceNote": "Relevansi di OSN 2022-2026."
+  }
+]
+
+Teks soal mentah:
+[TEMPEL DI SINI]`;
+      const ta = document.createElement('textarea');
+      ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      showToast("Prompt AI Konverter PDF → JSON disalin!", "success");
+    }
+
+    function loadSampleJSON() {
+      document.getElementById('bulk-json-box').value = JSON.stringify([{
+        year: 2025, level: "OSN-K", topic: "Iklim & Perubahan Iklim", subtopic: "Efek Coriolis", type: "MCQ",
+        question: "Mengapa siklon tropis tidak terbentuk tepat di garis khatulistiwa (0°)?",
+        options: { A: "Suhu laut terlalu dingin", B: "Gaya Coriolis bernilai nol di ekuator sehingga udara tidak berotasi", C: "Tidak ada uap air", D: "Tekanan udara terlalu tinggi", E: "Angin pasat berhenti" },
+        correctAnswer: "B",
+        tldr: "Gaya Coriolis = 0 di ekuator sehingga massa udara konvergen tidak membelok membentuk pusaran.",
+        steps: [{ title: "Rumus Coriolis", text: "f = 2Ω sin(φ). Saat φ = 0°, sin(0°) = 0 sehingga gaya pembelok hilang." }],
+        formulaOrRule: "f = 2Ω sin(φ)",
+        distractorAnatomy: "Opsi A salah karena laut ekuator justru hangat (>27°C).",
+        relevanceNote: "Sering muncul sebagai variasi soal dinamika siklon tropis."
+      }], null, 2);
+    }
+
+    function importBulkJSON() {
+      try {
+        const arr = JSON.parse(document.getElementById('bulk-json-box').value.trim());
+        if (!Array.isArray(arr)) throw new Error("Harus berupa Array JSON [ ... ]");
+        let n = 0;
+        arr.forEach((it, i) => {
+          if (!it.question) return;
+          state.customQuestions.unshift({
+            ...it,
+            id: 'bulk-' + Date.now() + '-' + i,
+            topic: TOPICS.includes(it.topic) ? it.topic : TOPICS[0],
+            type: it.type === 'NUMERIC' ? 'NUMERIC' : 'MCQ',
+            relevancyTag: 'Bulk Import',
+            isCustom: true
+          });
+          n++;
+        });
+        saveState();
+        document.getElementById('bulk-json-box').value = '';
+        showToast(`Berhasil mengimpor ${n} soal baru!`, "success");
+      } catch (err) { showToast(`JSON tidak valid: ${err.message}`, "error"); }
+    }
+
+    function renderManageList() {
+      const kw = (document.getElementById('manage-search')?.value || '').toLowerCase();
+      const list = getAllQuestions().filter(q => !kw || q.question.toLowerCase().includes(kw) || q.topic.toLowerCase().includes(kw) || String(q.year).includes(kw));
+      document.getElementById('manage-list').innerHTML = list.map(q => `
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-[#0B1120] border border-slate-200 dark:border-slate-800 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-teal-50 dark:bg-teal-500/15 text-teal-700 dark:text-teal-300">${q.level} ${q.year}</span>
+              <span class="text-[10px] font-semibold text-slate-500">${q.topic}</span>
+              ${q.isCustom ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-700 font-bold">Custom</span>' : ''}
+            </div>
+            <p class="text-xs text-slate-800 dark:text-slate-200 line-clamp-2">${q.question}</p>
+          </div>
+          ${q.isCustom ? `<button onclick="deleteCustomQ('${q.id}')" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/15"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function deleteCustomQ(id) {
+      openConfirmModal('Hapus Soal Kustom?', 'Soal ini akan dihapus permanen.', () => {
+        state.customQuestions = state.customQuestions.filter(q => q.id !== id);
+        saveState(); renderManageList(); showToast("Soal dihapus.", "info");
+      });
+    }
+
+    function exportBackup() {
+      const a = document.createElement('a');
+      a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      a.download = `geofirst-osn-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast("Backup JSON diunduh!", "success");
+    }
+
+    function importBackup(e) {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const p = JSON.parse(ev.target.result);
+          state.customQuestions = p.customQuestions || [];
+          state.stats = p.stats || {};
+          state.examHistory = p.examHistory || [];
+          saveState(); renderDashboard(); showToast("Backup dipulihkan!", "success");
+        } catch { showToast("File backup tidak valid.", "error"); }
+      };
+      r.readAsText(f);
+    }
+
+    function confirmResetProgress() {
+      openConfirmModal('Reset Progres Belajar?', 'Seluruh statistik akurasi, antrean review, dan catatan akan dihapus. Soal kustom tetap aman.', () => {
+        state.stats = {}; state.examHistory = []; saveState(); renderDashboard(); showToast("Progres direset.", "info");
+      });
+    }
+
+    // 12. UTILS & INIT
+    function formatSec(s) { return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`; }
+    function shuffle(a) { const r=[...a]; for(let i=r.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[r[i],r[j]]=[r[j],r[i]];} return r; }
+
+    window.onload = function () {
+      loadState();
+      ['f-topic','sim-custom-topic','cq-topic'].forEach(id => {
+        const sel = document.getElementById(id);
+        TOPICS.forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); });
+      });
+      updateSidebarMeta();
+      switchStudioTab('manual');
+      navigate('dashboard');
+      lucide.createIcons();
+    };
+  </script>
+</body>
+</html>
